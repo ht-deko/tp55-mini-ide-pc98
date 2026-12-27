@@ -50,7 +50,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/2df26e6b-b512-4381-8dc2-15c226d9af11" />
 
 <details>
-<summary>内蔵エディタ キー割り当て早見表</summary>
+<summary>[ビルトインエディタ キー割り当て早見表]</summary>
 
 #### カーソル移動・スクロール
 | キー | 動作 |
