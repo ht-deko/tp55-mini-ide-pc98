@@ -15,25 +15,24 @@ TPC /M /L TPI.PAS
 
 `TPI.EXE` を実行してください。ミニ IDE は Turbo Pascal 3.x ライクな操作となっています。
 
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/243afb4d-c332-42d5-8a03-5081ef212ec3" />
-
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/39a75655-5bcf-4c37-b7eb-b2fc154616cb" />
+<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/243afb4d-c332-42d5-8a03-5081ef212ec3" />  
+<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/26868ba8-9a33-4a87-907b-6b658e1be3dd" />
 
 
 ### ・Logged drive:
-カレントドライブ。
+カレントドライブ。  
 `A:\WORK` のようにパスと同時に指定可能です。
 
 ### ・Active directory:
-カレントディレクトリ。
+カレントディレクトリ。  
 `A:\WORK` のようにドライブと同時に指定可能です。
 
 ### ・Work file:
-編集/コンパイル対象のファイル。
+編集/コンパイル対象のファイル。  
 ファイル名だけを指定するとカレントディレクトリのファイルとみなします。拡張子を指定しなかった場合には `*.pas` であるとみなします。
 
 ### ・Main file:
-コンパイル対象のファイル。メインファイルが指定されている場合、ワークファイルが何であれメインファイルをコンパイルします。
+コンパイル対象のファイル。メインファイルが指定されている場合、ワークファイルが何であれメインファイルをコンパイルします。  
 ファイル名だけを指定するとカレントディレクトリのファイルとみなします。拡張子を指定しなかった場合には `*.pas` であるとみなします。
 
 ### ・Edit
@@ -157,7 +156,7 @@ Dir 呼び出し等の `MORE` コマンド使用を切り替えます。 (トグ
 | 〔Space〕| 次ページを表示します。 |
 | 〔Q〕| 終了します。 |
 
-※ `MORE` コマンドを使うには `MORE.EXE` にパスが通っている必要があります。
+※ `MORE` コマンドを使うには `MORE.EXE` にパスが通っている必要があります。  
 ※ `[compiler Options]` メニューに `O` キーを割り当てたため `[More]` メニューには、 **`N`** キーが割り当てられています。
 
 ### ・Debug
