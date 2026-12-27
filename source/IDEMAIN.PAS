@@ -273,6 +273,95 @@ begin
     IdeRec.ActiveDirectory := '\';
 end;
 
+function ResolveFilePath(S: string): string;
+begin
+  S := Trim(S);
+  if S = '' then
+  begin
+    ResolveFilePath := '';
+    Exit;
+  end;
+  if not HasExtension(S) then
+    S := S + IdeRec.DefaultExt;
+  if not HasDirectory(S) then
+    S := CombinedPath(IdeRec.FullPath, S);
+  ResolveFilePath := UpperStr(S);
+end;
+
+procedure ParseCmdLine;
+var
+  I: Integer;
+  S, Val: string;
+  Opt: Char;
+  Drive: string;
+  D: DirStr;
+  N: NameStr;
+  E: ExtStr;
+begin
+  for I := 1 to ParamCount do
+  begin
+    S := Trim(ParamStr(I));
+    if S = '' then
+      (* empty *)
+    else if S[1] = '/' then
+    begin
+      if Length(S) >= 2 then
+      begin
+        Opt := UpCase(S[2]);
+        Val := Trim(Copy(S, 3, Length(S) - 2));
+        if Val <> '' then
+        begin
+          case Opt of
+            'L':
+              begin
+                Val := ExcludeTrailingBS(Val);
+                Drive := UpCase(Val[1]) + ':\';
+                if Length(Val) <= 3 then
+                begin
+                  if DirExists(Drive) then
+                    SetPath(Drive);
+                end
+                else if DirExists(Val) then
+                  SetPath(Val);
+              end;
+            'A':
+              begin
+                Val := ExcludeTrailingBS(Val);
+                if DirExists(Val) then
+                  SetPath(Val);
+              end;
+            'M':
+              begin
+                Val := ResolveFilePath(Val);
+                FSplit(Val, D, N, E);
+                if DirExists(ExcludeTrailingBS(D)) then
+                  IdeRec.MainFile := Val;
+              end;
+            'W':
+              begin
+                Val := ResolveFilePath(Val);
+                FSplit(Val, D, N, E);
+                if DirExists(ExcludeTrailingBS(D)) then
+                  IdeRec.WorkFile := Val;
+              end;
+          end;
+        end;
+      end;
+    end
+    else
+    begin
+      (* スイッチなしはメイン/ワークファイル扱い *)
+      Val := ResolveFilePath(S);
+      FSplit(Val, D, N, E);
+      if DirExists(ExcludeTrailingBS(D)) then
+      begin
+        IdeRec.MainFile := Val;
+        IdeRec.WorkFile := Val;
+      end;  
+    end;
+  end;
+end;
+
 procedure InitPG;
 var
   CurDir: string;
@@ -282,6 +371,7 @@ begin
   IdeRec.WorkFile := '';
   IdeRec.MainFile := '';
   IdeRec.HasEditor := (FSearch(EDITOR_NAME, GetEnv('PATH')) <> '');
+  ParseCmdLine;
 end;
 
 procedure InvalidPath;
