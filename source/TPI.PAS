@@ -9,7 +9,7 @@ uses
 
 begin
   IdeRec.TitleStr    := 'Turbo Pascal 5.5 CC IDE';
-  IdeRec.VersionStr  := 'Version 1.00';
+  IdeRec.VersionStr  := 'Version 1.10';
   IdeRec.CopyrightStr:= 'Copyright (C) DEKO 2026';
   IdeRec.DefaultExt  := '.PAS';
 
