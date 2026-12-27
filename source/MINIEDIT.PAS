@@ -45,6 +45,8 @@ var
   BlockEnd:      Integer;
   BlockEndCol:   Integer;
   BlockVis:      Boolean;
+  FindStr:       string;    (* ^Q^F / ^Q^A / ^L 用 *)
+  ReplStr:       string;    (* ^Q^A 用 *)
 
 (*--- コンソール制御（PC-98 エスケープシーケンス + DOS キー入力） ---*)
 
@@ -222,6 +224,24 @@ begin
   end;
 end;
 
+function UpperStr(S: string): string;
+var
+  I: Integer;
+begin
+  I := 1;
+  while I <= Length(S) do
+  begin
+    if IsSJISLead(S[I]) and (I < Length(S)) then
+      Inc(I, 2)
+    else
+    begin
+      S[I] := UpCase(S[I]);
+      Inc(I);
+    end;
+  end;
+  UpperStr := S;
+end;
+
 (*--- ヒープ上の行管理 ---*)
 
 procedure SetLine(Idx: Integer; S: string);
@@ -357,6 +377,8 @@ begin
   BlockEnd      := 0;
   BlockEndCol   := 1;
   BlockVis      := False;
+  FindStr       := '';
+  ReplStr       := '';
 end;
 
 function SaveFile: Boolean;
@@ -403,7 +425,7 @@ procedure DrawHelp;
 begin
   GotoXY(1, 24);
   TextRev(True);
-  Write(' ^E/^X/^S/^D:Move ^A/^F:Word ^R/^C:Pg ^Q:Ext ^Y:DelLn ^T:DelW ^K^D:End ^K^S:Sv');
+  Write(' ^E/^X/^S/^D:Move ^A/^F:Word ^R/^C:Pg ^Q:Ext ^L:Next ^Y:DelLn ^K^D:End ^K^S:Sv');
   ClrEol;
   TextRev(False);
 end;
@@ -535,6 +557,50 @@ begin
   DrawHelp;
 end;
 
+function InputPrompt(Prompt: string; var Value: string): Boolean;
+var
+  S: string;
+  Ch: Char;
+begin
+  S := Value;
+  while True do
+  begin
+    GotoXY(1, 24);
+    TextRev(True);
+    Write(' ', Prompt, S);
+    ClrEol;
+    TextRev(False);
+    GotoXY(Length(Prompt) + Length(S) + 2, 24);
+    Ch := ReadKey;
+    case Ch of
+      #$0D: (* Enter: 確定 *)
+        begin
+          Value := S;
+          InputPrompt := True;
+          DrawHelp;
+          Exit;
+        end;
+      #$1B: (* ESC: キャンセル *)
+        begin
+          InputPrompt := False;
+          DrawHelp;
+          Exit;
+        end;
+      #$08: (* BS: 1文字削除（Shift-JIS 対応） *)
+        if Length(S) > 0 then
+        begin
+          if (Length(S) >= 2) and (CharTypeAt(S, Length(S)) = -1) then
+            Delete(S, Length(S) - 1, 2)
+          else
+            Delete(S, Length(S), 1);
+        end;
+    else
+      if (Ch >= ' ') and (Ch <= #$FF) and (Length(S) < 60) then
+        S := S + Ch;
+    end;
+  end;
+end;
+
 (*--- ワード判定ヘルパー ---*)
 
 function IsWordChar(C: Char): Boolean;
@@ -583,6 +649,138 @@ begin
     Inc(CurLine);
     CurCol := 1;
   end;
+end;
+
+(*--- 検索 / 置換 ---*)
+
+procedure DoFind(AskInput: Boolean);
+var
+  Key, S, Tail: string;
+  LineIdx, StartPos, P: Integer;
+begin
+  if AskInput or (FindStr = '') then
+  begin
+    if not InputPrompt('Find: ', FindStr) then Exit;
+    if FindStr = '' then Exit;
+  end;
+
+  Key := UpperStr(FindStr);
+  StartPos := CurCol + 1;
+
+  for LineIdx := CurLine to LineCount do
+  begin
+    S := UpperStr(GetLine(LineIdx));
+    if StartPos <= Length(S) then
+    begin
+      Tail := Copy(S, StartPos, Length(S) - StartPos + 1);
+      P := Pos(Key, Tail);
+      if P > 0 then
+      begin
+        SavePrevPos;
+        CurLine := LineIdx;
+        CurCol  := StartPos + P - 1;
+        ClampCol;
+        if EnsureVisible then ;
+        Exit;
+      end;
+    end;
+    StartPos := 1;
+  end;
+
+  ShowMsg('Not found.');
+end;
+
+procedure DoReplace;
+var
+  Key, S, Tail: string;
+  LineIdx, StartPos, P, ReplCount: Integer;
+  ReplaceAll, DoIt, Found: Boolean;
+  Ch: Char;
+begin
+  if not InputPrompt('Find: ', FindStr) then Exit;
+  if FindStr = '' then Exit;
+  if not InputPrompt('Replace with: ', ReplStr) then Exit;
+
+  Key := UpperStr(FindStr);
+  LineIdx := CurLine;
+  StartPos := CurCol;
+  ReplaceAll := False;
+  ReplCount := 0;
+
+  while LineIdx <= LineCount do
+  begin
+    Found := False;
+    S := GetLine(LineIdx);
+    if StartPos <= Length(S) then
+    begin
+      Tail := Copy(UpperStr(S), StartPos, Length(S) - StartPos + 1);
+      P := Pos(Key, Tail);
+      if P > 0 then
+      begin
+        Found := True;
+        SavePrevPos;
+        CurLine := LineIdx;
+        CurCol  := StartPos + P - 1;
+        ClampCol;
+        if EnsureVisible then ;
+
+        if ReplaceAll then
+          DoIt := True
+        else
+        begin
+          DrawScreen;
+          GotoXY(1, 24);
+          TextRev(True);
+          Write(' Replace (Y/N/A/ESC)? ');
+          ClrEol;
+          TextRev(False);
+          PlaceCursor;
+          Ch := UpCase(ReadKey);
+          case Ch of
+            'Y': DoIt := True;
+            'A': begin ReplaceAll := True; DoIt := True; end;
+            #$1B:
+              begin
+                DrawHelp;
+                Exit;
+              end;
+          else
+            DoIt := False;
+          end;
+        end;
+
+        if DoIt then
+        begin
+          if Length(S) - Length(FindStr) + Length(ReplStr) > 255 then
+          begin
+            ShowMsg('Line too long!');
+            Exit;
+          end;
+          SaveUndo(LineIdx);
+          Delete(S, CurCol, Length(FindStr));
+          Insert(ReplStr, S, CurCol);
+          SetLine(LineIdx, S);
+          Modified := True;
+          Inc(ReplCount);
+          StartPos := CurCol + Length(ReplStr);
+          if Length(ReplStr) = 0 then
+            StartPos := CurCol;
+        end
+        else
+          StartPos := CurCol + 1;
+      end;
+    end;
+
+    if not Found then
+    begin
+      Inc(LineIdx);
+      StartPos := 1;
+    end;
+  end;
+
+  DrawHelp;
+  if ReplCount = 0 then
+    ShowMsg('Not found.');
 end;
 
 (*--- ブロック処理（文字単位） ---*)
@@ -948,6 +1146,12 @@ begin
           NeedFull := True;
         end;
 
+      #$0C: (* ^L 次を検索 *)
+        begin
+          DoFind(False);
+          NeedFull := True;
+        end;
+
       (*--- 挿入 / 削除 ---*)
       #$16: (* ^V / INS 挿入/上書モード切替 *)
         InsertMode := not InsertMode;
@@ -1148,6 +1352,16 @@ begin
                 if CurLine > LineCount then CurLine := LineCount;
                 ClampCol;
                 NeedFull := EnsureVisible;
+              end;
+            'F', #$06: (* ^Q^F 検索 *)
+              begin
+                DoFind(True);
+                NeedFull := True;
+              end;
+            'A', #$01: (* ^Q^A 置換 *)
+              begin
+                DoReplace;
+                NeedFull := True;
               end;
             'Y', #$19: (* ^Q^Y 行末まで削除 *)
               begin
