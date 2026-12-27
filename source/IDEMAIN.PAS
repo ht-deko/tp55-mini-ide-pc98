@@ -19,34 +19,34 @@ const
 
 type
   TIdeRec = record
-    TitleStr:        string[40];
-    VersionStr:      string[40];
-    CopyrightStr:    string[40];
-    DefaultExt:      string[4];
-    LoggedDrive:     Char;
+    TitleStr: string[40];
+    VersionStr: string[40];
+    CopyrightStr: string[40];
+    DefaultExt: string[4];
+    LoggedDrive: Char;
     ActiveDirectory: string[79];
-    FullPath:        string[79];
-    WorkFile:        string[79];
-    MainFile:        string[79];
-    HasEditor:       Boolean;
+    FullPath: string[79];
+    WorkFile: string[79];
+    MainFile: string[79];
+    HasEditor: Boolean;
   end;
 
 const
-  EDITOR_NAME      = 'RED.EXE';          (* お使いのエディタに合わせて変更 *)
-  EDITOR_ERRPARAM  = '-$(LINE) $(FILE)'; (* エラー発生時のパラメータ       *)
-                                         (* $(FILE)  : 編集ファイル        *)
-                                         (* $(LINE)  : エラー行            *)
-                                         (* $(COLUMN): エラー桁            *)
-  DEFAULT_FORE     = White;
-  DEFAULT_BACK     = Black;
-  SCREEN_WIDTH     = 80;
-  SCREEN_HEIGHT    = 25;
+  EDITOR_NAME = 'RED.EXE';              (* お使いのエディタに合わせて変更 *)
+  EDITOR_ERRPARAM = '-$(LINE) $(FILE)'; (* エラー発生時のパラメータ       *)
+                                        (* $(FILE)  : 編集ファイル        *)
+                                        (* $(LINE)  : エラー行            *)
+                                        (* $(COLUMN): エラー桁            *)
+  DEFAULT_FORE = White;
+  DEFAULT_BACK = Black;
+  SCREEN_WIDTH = 80;
+  SCREEN_HEIGHT = 25;
 
 var
-  IdeRec:      TIdeRec;
-  UseMoreCmd:  Boolean;
+  IdeRec: TIdeRec;
+  UseMoreCmd: Boolean;
   UseDebugger: Boolean;
-  HideMenu:    Boolean;
+  HideMenu: Boolean;
 
 (*--- コンソール制御ヘルパー ---*)
 procedure ClrScr;
@@ -55,8 +55,8 @@ procedure GotoXY(X, Y: Byte);
 procedure TextColor(Color: Byte);
 procedure TextBackground(Color: Byte);
 procedure TextCursor(Show: Boolean);
-function  ReadKey: Char;
-function  KeyPressed: Boolean;
+function ReadKey: Char;
+function KeyPressed: Boolean;
 procedure FlushKeyBuf;
 
 (*--- IDE 本体 ---*)
@@ -109,7 +109,7 @@ function ReadKey: Char;
 var
   Regs: Registers;
 begin
-  Regs.AH := $07;  (* エコーなし直接入力 *)
+  Regs.AH := $07; (* エコーなし直接入力 *)
   MsDos(Regs);
   ReadKey := Chr(Regs.AL);
 end;
@@ -169,9 +169,9 @@ var
   OldDir: string;
 begin
   GetDir(0, OldDir);
-  {$I-}
+{$I-}
   ChDir(DirName);
-  {$I+}
+{$I+}
   if IOResult = 0 then
   begin
     DirExists := True;
@@ -307,25 +307,25 @@ var
   S: string;
 begin
   ClrScr;
-  
+
   (* 1行目: 白でタイトルとバージョン *)
   Write(#27'[0;37m');
   Write(#27'[1;1H', '  ', IdeRec.TitleStr);
-  Write(#27'[1;33H'     , IdeRec.VersionStr);
+  Write(#27'[1;33H', IdeRec.VersionStr);
 
-(* 2行目: シアンの罫線 + Copyright *)
+  (* 2行目: シアンの罫線 + Copyright *)
   Write(#27'[0;36m');
   Write(#27'[2;1H');
   S := IdeRec.CopyrightStr;
   LineLen := 80 - Length(S) - 3;
-  if LineLen < 0 then 
+  if LineLen < 0 then
     LineLen := 0;
   for I := 1 to (LineLen div 2) do
     Write(#$86#$A2);
   if Odd(LineLen) then
     Write(' ');
   Write(' ', S, ' -');
-  
+
   (* 色を戻す *)
   Write(#27'[0m');
 
@@ -333,10 +333,10 @@ begin
   if IdeRec.HasEditor then
     S := EDITOR_NAME
   else
-    S := 'Built-in editor';   
+    S := 'Built-in editor';
   WriteTextXY(1, LinePos, ' - ' + S + ' will be used as editor.', True);
   Inc(LinePos);
-  
+
   Inc(LinePos, 2);
   WriteTextXY(1, LinePos, 'Press any key to start ', True);
   TextColor(DEFAULT_FORE);
@@ -345,8 +345,8 @@ end;
 
 procedure Menu;
 const
-  USE_STR:   array [Boolean] of string[7] = ('Not use', 'Use');
-  DEBUG_STR: array [Boolean] of string[3] = ('Off', 'On');
+  USE_STR: array[Boolean] of string[7] = ('Not use', 'Use');
+  DEBUG_STR: array[Boolean] of string[3] = ('Off', 'On');
 begin
   TextBackground(DEFAULT_BACK);
   TextColor(DEFAULT_FORE);
@@ -355,19 +355,19 @@ begin
     GotoXY(1, 1)
   else
   begin
-    LabeledTextXY( 1, 1, 'Logged drive: ',     IdeRec.LoggedDrive);
-    LabeledTextXY( 1, 2, 'Active directory: ', IdeRec.ActiveDirectory);
-    LabeledTextXY( 1, 4, 'Work file: ',        IdeRec.WorkFile);
+    LabeledTextXY(1, 1, 'Logged drive: ', IdeRec.LoggedDrive);
+    LabeledTextXY(1, 2, 'Active directory: ', IdeRec.ActiveDirectory);
+    LabeledTextXY(1, 4, 'Work file: ', IdeRec.WorkFile);
     LabeledTextXY(1, 5, 'Main file: ', IdeRec.MainFile);
 
-    LabeledTextXY( 1, 7, 'Edit', '');
+    LabeledTextXY(1, 7, 'Edit', '');
     LabeledTextXY(10, 7, 'Compile', '');
     LabeledTextXY(19, 7, 'Run', '');
     WriteTextXY(28, 7, 'M', False);
     LabeledTextXY(29, 7, 'ore: ', USE_STR[UseMoreCmd]);
     WriteTextXY(43, 7, 'De', False);
     LabeledTextXY(45, 7, 'bug: ', DEBUG_STR[UseDebugger]);
-    LabeledTextXY( 1, 8, 'Dir',  '');
+    LabeledTextXY(1, 8, 'Dir', '');
     LabeledTextXY(10, 8, 'Type', '');
     LabeledTextXY(19, 8, 'Quit', '');
     GotoXY(1, 10);
@@ -385,8 +385,8 @@ begin
 end;
 
 function ParseTpcError(TmpFile: string;
-                       var ErrFile: string;
-                       var ErrLine, ErrCol: Integer): Boolean;
+  var ErrFile: string;
+  var ErrLine, ErrCol: Integer): Boolean;
 var
   F: Text;
   S, SrcLine, CaretLine, NumStr: string;
@@ -395,10 +395,11 @@ begin
   ParseTpcError := False;
   ErrCol := 1;
   Assign(F, TmpFile);
-  {$I-}
+{$I-}
   Reset(F);
-  {$I+}
-  if IOResult <> 0 then Exit;
+{$I+}
+  if IOResult <> 0 then
+    Exit;
 
   while not Eof(F) do
   begin
@@ -408,11 +409,11 @@ begin
     if (P1 > 1) and (P2 > P1) then
     begin
       ErrFile := Trim(Copy(S, 1, P1 - 1));
-      NumStr  := Copy(S, P1 + 1, P2 - P1 - 1);
+      NumStr := Copy(S, P1 + 1, P2 - P1 - 1);
       Val(NumStr, ErrLine, Code);
       if Code = 0 then
       begin
-        if not Eof(F) then 
+        if not Eof(F) then
           ReadLn(F, SrcLine);
         if not Eof(F) then
         begin
@@ -436,10 +437,11 @@ var
   S: string;
 begin
   Assign(F, FileName);
-  {$I-}
+{$I-}
   Reset(F);
-  {$I+}
-  if IOResult <> 0 then Exit;
+{$I+}
+  if IOResult <> 0 then
+    Exit;
   while not Eof(F) do
   begin
     ReadLn(F, S);
@@ -453,9 +455,9 @@ var
   F: file;
 begin
   Assign(F, FileName);
-  {$I-}
+{$I-}
   Erase(F);
-  {$I+}
+{$I+}
   if IOResult <> 0 then ;
 end;
 
@@ -477,10 +479,10 @@ function BuildEditorErrParam(ErrFile: string; ErrLine, ErrCol: Integer): string;
 var
   S, RepStr: string;
 begin
-  if EDITOR_ERRPARAM = '' then 
-  begin 
-    BuildEditorErrParam := ErrFile; 
-    Exit; 
+  if EDITOR_ERRPARAM = '' then
+  begin
+    BuildEditorErrParam := ErrFile;
+    Exit;
   end;
   Str(ErrLine, RepStr);
   S := ReplaceStr(EDITOR_ERRPARAM, '$(LINE)', RepStr);
@@ -499,7 +501,8 @@ begin
   ReadLn(Path);
   LineBreak;
   Path := Trim(Path);
-  if Path = '' then Exit;
+  if Path = '' then
+    Exit;
   Path := ExcludeTrailingBS(Path);
   Drive := UpCase(Path[1]) + ':\';
   if Length(Path) <= 3 then
@@ -524,7 +527,8 @@ begin
   ReadLn(Path);
   LineBreak;
   Path := Trim(Path);
-  if Path = '' then Exit;
+  if Path = '' then
+    Exit;
   Path := ExcludeTrailingBS(Path);
   if DirExists(Path) then
     SetPath(Path)
@@ -543,7 +547,8 @@ begin
   WriteAndErase('Work file name: ', False);
   ReadLn(S);
   S := Trim(S);
-  if S = '' then Exit;
+  if S = '' then
+    Exit;
   if not HasExtension(S) then
     S := S + IdeRec.DefaultExt;
   if not HasDirectory(S) then
@@ -576,7 +581,8 @@ begin
   WriteAndErase('Main file name: ', False);
   ReadLn(S);
   S := Trim(S);
-  if S = '' then Exit;
+  if S = '' then
+    Exit;
   if not HasExtension(S) then
     S := S + IdeRec.DefaultExt;
   if not HasDirectory(S) then
@@ -602,12 +608,12 @@ procedure Command_E;
 var
   PasFile: string;
 begin
-  PasFile := '';
   PasFile := IdeRec.MainFile;
   if (PasFile = '') and (IdeRec.WorkFile = '') then
   begin
     Command_W;
-    if IdeRec.WorkFile = '' then Exit;
+    if IdeRec.WorkFile = '' then
+      Exit;
   end;
   if IdeRec.WorkFile <> '' then
     PasFile := IdeRec.WorkFile;
@@ -663,7 +669,7 @@ begin
         ExecCmd(EDITOR_NAME + ' ' + BuildEditorErrParam(ErrFile, ErrLine, ErrCol), False)
       else
         if RunMiniEdit(ErrFile, ErrLine, ErrCol) then ;
-    end;    
+    end;
   end
   else
   begin
@@ -735,7 +741,8 @@ begin
   if IdeRec.WorkFile = '' then
   begin
     Command_W;
-    if IdeRec.WorkFile = '' then Exit;
+    if IdeRec.WorkFile = '' then
+      Exit;
   end;
   if not FileExists(IdeRec.WorkFile) then
   begin
@@ -781,51 +788,52 @@ begin
         'W': Command_W;
         'M': Command_M;
         'E': begin
-               Command_E;
-               goto JP;
-             end;
+            Command_E;
+            goto JP;
+          end;
         'C': begin
-               Command_C;
-               goto JP;
-             end;
+            Command_C;
+            goto JP;
+          end;
         'R': begin
-               Command_R;
-               goto JP;
-             end;
+            Command_R;
+            goto JP;
+          end;
         'O': begin
-               Command_O;
-               goto JP;
-             end;
+            Command_O;
+            goto JP;
+          end;
         'B': begin
-               Command_B;
-               goto JP;
-             end;
+            Command_B;
+            goto JP;
+          end;
         'D': begin
-               Command_D;
-               goto JP;
-             end;
+            Command_D;
+            goto JP;
+          end;
         'T': begin
-               Command_T;
-               goto JP;
-             end;
+            Command_T;
+            goto JP;
+          end;
         'Q': if Command_Q then
-             begin
-               ClrScr;
-               TextCursor(True);
-               Exit;
-             end;
+          begin
+            ClrScr;
+            TextCursor(True);
+            Exit;
+          end;
         'H': begin
-               Command_H;
-               goto JP;
-             end;
+            Command_H;
+            goto JP;
+          end;
       else
         goto JP;
       end;
       WriteAndErase('', True);
       WriteAndErase('', False);
     end;
-JP:
+    JP:
   end;
 end;
 
 end.
+
