@@ -368,8 +368,7 @@ begin
     WriteTextXY(43, 7, 'De', False);
     LabeledTextXY(45, 7, 'bug: ', DEBUG_STR[UseDebugger]);
     LabeledTextXY(1, 8, 'Dir', '');
-    LabeledTextXY(10, 8, 'Type', '');
-    LabeledTextXY(19, 8, 'Quit', '');
+    LabeledTextXY(10, 8, 'Quit', '');
     GotoXY(1, 10);
   end;
 end;
@@ -734,28 +733,6 @@ begin
   ExecCmd(Cmd, True);
 end;
 
-procedure Command_T;
-var
-  Cmd: string;
-begin
-  if IdeRec.WorkFile = '' then
-  begin
-    Command_W;
-    if IdeRec.WorkFile = '' then
-      Exit;
-  end;
-  if not FileExists(IdeRec.WorkFile) then
-  begin
-    LineBreak;
-    WriteAndErase('File not found.', True);
-    Exit;
-  end;
-  Cmd := 'TYPE ' + IdeRec.WorkFile;
-  if UseMoreCmd then
-    Cmd := Cmd + ' | MORE';
-  ExecCmd(Cmd, True);
-end;
-
 function Command_Q: Boolean;
 begin
   Command_Q := True;
@@ -809,10 +786,6 @@ begin
           end;
         'D': begin
             Command_D;
-            goto JP;
-          end;
-        'T': begin
-            Command_T;
             goto JP;
           end;
         'Q': if Command_Q then
