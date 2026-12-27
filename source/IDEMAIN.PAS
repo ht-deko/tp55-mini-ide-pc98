@@ -47,6 +47,7 @@ var
   UseMoreCmd: Boolean;
   UseDebugger: Boolean;
   HideMenu: Boolean;
+  RunParams: string[79];
 
 (*--- コンソール制御ヘルパー ---*)
 procedure ClrScr;
@@ -224,6 +225,13 @@ begin
     WriteLn;
 end;
 
+procedure PromptText(S: string; NewLine: Boolean);
+begin
+  TextColor(Yellow);
+  WriteAndErase(S, NewLine);
+  TextColor(DEFAULT_FORE);
+end;
+
 procedure WriteTextXY(X, Y: Byte; S: string; EraseEOL: Boolean);
 begin
   GotoXY(X, Y);
@@ -240,7 +248,11 @@ begin
   TextColor(DEFAULT_FORE);
   Write(Copy(LabelStr, 2, Length(LabelStr) - 1));
   if ValueStr <> '' then
+  begin
+    TextColor(Yellow);
     Write(ValueStr);
+    TextColor(DEFAULT_FORE);
+  end;  
 end;
 
 procedure ExecCmd(CmdLine: string; WaitKey: Boolean);
@@ -370,6 +382,7 @@ begin
   SetPath(CurDir);
   IdeRec.WorkFile := '';
   IdeRec.MainFile := '';
+  RunParams := '';
   IdeRec.HasEditor := (FSearch(EDITOR_NAME, GetEnv('PATH')) <> '');
   ParseCmdLine;
 end;
@@ -384,7 +397,7 @@ end;
 function Prompt: Char;
 begin
   FlushKeyBuf;
-  WriteAndErase('>', False);
+  PromptText('>', False);
   Prompt := UpCase(ReadKey);
 end;
 
@@ -450,16 +463,18 @@ begin
     LabeledTextXY(1, 4, 'Work file: ', IdeRec.WorkFile);
     LabeledTextXY(1, 5, 'Main file: ', IdeRec.MainFile);
 
-    LabeledTextXY(1, 7, 'Edit', '');
+    LabeledTextXY( 1, 7, 'Edit', '');
     LabeledTextXY(10, 7, 'Compile', '');
     LabeledTextXY(19, 7, 'Run', '');
-    WriteTextXY(28, 7, 'M', False);
-    LabeledTextXY(29, 7, 'ore: ', USE_STR[UseMoreCmd]);
-    WriteTextXY(43, 7, 'De', False);
-    LabeledTextXY(45, 7, 'bug: ', DEBUG_STR[UseDebugger]);
-    LabeledTextXY(1, 8, 'Dir', '');
-    LabeledTextXY(10, 8, 'Quit', '');
-    GotoXY(1, 10);
+    WriteTextXY  (25, 7, 'More(', False);
+    LabeledTextXY(30, 7, 'N): ', USE_STR[UseMoreCmd]);
+    WriteTextXY  (44, 7, 'De', False);
+    LabeledTextXY(46, 7, 'bug: ', DEBUG_STR[UseDebugger]);
+    LabeledTextXY( 1, 9, 'Dir', '');
+    LabeledTextXY(10, 9, 'Quit', '');
+    WriteTextXY  (16, 9, 'compiler', False);
+    LabeledTextXY(25, 9, 'Options', '');
+    GotoXY(1, 11);
   end;
 end;
 
@@ -495,6 +510,8 @@ begin
     ReadLn(F, S);
     P1 := Pos('(', S);
     P2 := Pos('): Error', S);
+    if P2 = 0 then
+      P2 := Pos('): Target address found.', S);
     if (P1 > 1) and (P2 > P1) then
     begin
       ErrFile := Trim(Copy(S, 1, P1 - 1));
@@ -586,7 +603,7 @@ var
   Path, Drive: string;
 begin
   LineBreak;
-  WriteAndErase('New drive: ', False);
+  PromptText('New drive: ', False);
   ReadLn(Path);
   LineBreak;
   Path := Trim(Path);
@@ -612,7 +629,7 @@ var
   Path: string;
 begin
   LineBreak;
-  WriteAndErase('New directory: ', False);
+  PromptText('New directory: ', False);
   ReadLn(Path);
   LineBreak;
   Path := Trim(Path);
@@ -633,7 +650,7 @@ var
   E: ExtStr;
 begin
   LineBreak;
-  WriteAndErase('Work file name: ', False);
+  PromptText('Work file name: ', False);
   ReadLn(S);
   S := Trim(S);
   if S = '' then
@@ -667,7 +684,7 @@ var
   E: ExtStr;
 begin
   LineBreak;
-  WriteAndErase('Main file name: ', False);
+  PromptText('Main file name: ', False);
   ReadLn(S);
   S := Trim(S);
   if S = '' then
@@ -792,14 +809,106 @@ begin
   ExeFile := D + N + '.EXE';
 
   if UseDebugger then
-    ExecCmd('TD /P ' + ExeFile, False)
+    ExecCmd('TD /P ' + ExeFile + ' ' + RunParams, False)
   else
-    ExecCmd(ExeFile, True);
+    ExecCmd(ExeFile + ' ' + RunParams, True);
+end;
+
+procedure Command_N;
+begin
+  UseMoreCmd := not UseMoreCmd;
+end;
+
+procedure Command_FindRuntimeErr;
+var
+  Target, AddrStr, TmpFile, ErrFile: string;
+  ErrLine, ErrCol: Integer;
+  Ch: Char;
+begin
+  Target := GetTargetFile;
+  if Target = '' then
+  begin
+    WriteLn;
+    WriteLn('No work/main file.');
+    Exit;
+  end;
+
+  LineBreak;
+  PromptText('Error address (SEG:OFS): ', False);
+  ReadLn(AddrStr);
+  AddrStr := Trim(AddrStr);
+  if AddrStr = '' then
+    Exit;
+
+  TmpFile := CombinedPath(IdeRec.FullPath, 'TPCERR.$$$');
+  DeleteTempFile(TmpFile);
+
+  ExecCmd('TPC /M /L /F' + AddrStr + ' ' + Target + ' > ' + TmpFile, False);
+  ShowFile(TmpFile);
+
+  if ParseTpcError(TmpFile, ErrFile, ErrLine, ErrCol) then
+  begin
+    if not HasDirectory(ErrFile) then
+      ErrFile := CombinedPath(IdeRec.FullPath, ErrFile);
+    ErrFile := UpperStr(ErrFile);
+    DeleteTempFile(TmpFile);
+
+    WriteLn;
+    Write(#27'[7;37m ', 'Press <Enter> to Edit, <ESC> to Sub menu ', #27'[0m');
+    FlushKeyBuf;
+    repeat
+      Ch := ReadKey;
+    until Ch in [#$0D, #$1B];
+    FlushKeyBuf;
+
+    if Ch = #$0D then
+    begin
+      if IdeRec.HasEditor then
+        ExecCmd(EDITOR_NAME + ' ' + BuildEditorErrParam(ErrFile, ErrLine, ErrCol), False)
+      else
+        if RunMiniEdit(ErrFile, ErrLine, ErrCol) then ;
+    end;
+  end
+  else
+  begin
+    DeleteTempFile(TmpFile);
+    WriteLn;
+    Write('Press any key...');
+    FlushKeyBuf;
+    if ReadKey = #$00 then ;
+    FlushKeyBuf;
+  end;
+
+  TextCursor(True);
 end;
 
 procedure Command_O;
+var
+  Ch: Char;
 begin
-  UseMoreCmd := not UseMoreCmd;
+  while True do
+  begin
+    ClrScr;
+    WriteTextXY  ( 1, 1, 'command line', False);
+    LabeledTextXY(14, 1, 'Parameters: ', RunParams);
+    LabeledTextXY( 1, 4, 'Find run-time error', '');
+    LabeledTextXY(22, 4, 'Quit', '');
+    GotoXY(1, 6);
+    Ch := Prompt;
+    case Ch of
+      'P':
+        begin
+          LineBreak;
+          PromptText('Parameters: ', False);
+          ReadLn(RunParams);
+          RunParams := Trim(RunParams);
+        end;
+      'F':
+        Command_FindRuntimeErr;
+      'Q', #$1B:
+        Exit;
+    end;
+  end;
 end;
 
 procedure Command_B;
@@ -812,7 +921,7 @@ var
   FileMask, Cmd: string;
 begin
   LineBreak;
-  WriteAndErase('Dir Mask: ', False);
+  PromptText('Dir Mask: ', False);
   ReadLn(FileMask);
   FileMask := Trim(FileMask);
   if FileMask = '' then
@@ -855,39 +964,43 @@ begin
         'W': Command_W;
         'M': Command_M;
         'E': begin
-            Command_E;
-            goto JP;
-          end;
+               Command_E;
+               goto JP;
+             end;
         'C': begin
-            Command_C;
-            goto JP;
-          end;
+               Command_C;
+               goto JP;
+             end;
         'R': begin
-            Command_R;
-            goto JP;
-          end;
-        'O': begin
-            Command_O;
-            goto JP;
-          end;
+               Command_R;
+               goto JP;
+             end;
+        'N': begin
+               Command_N;
+               goto JP;
+             end;
         'B': begin
-            Command_B;
-            goto JP;
-          end;
+               Command_B;
+               goto JP;
+             end;
         'D': begin
-            Command_D;
-            goto JP;
-          end;
+               Command_D;
+               goto JP;
+             end;
         'Q': if Command_Q then
-          begin
-            ClrScr;
-            TextCursor(True);
-            Exit;
-          end;
+             begin
+               ClrScr;
+               TextCursor(True);
+               Exit;
+             end;
+        'O': begin
+               Command_O;
+               goto JP;
+             end;        
         'H': begin
-            Command_H;
-            goto JP;
-          end;
+               Command_H;
+               goto JP;
+             end;
       else
         goto JP;
       end;
