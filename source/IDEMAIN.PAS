@@ -313,19 +313,19 @@ begin
   Write(#27'[1;1H', '  ', IdeRec.TitleStr);
   Write(#27'[1;33H'     , IdeRec.VersionStr);
 
-  (* 2行目: シアンの罫線 + Copyright *)
+(* 2行目: シアンの罫線 + Copyright *)
   Write(#27'[0;36m');
   Write(#27'[2;1H');
   S := IdeRec.CopyrightStr;
-  LineLen := 80 - Length(S) - 4;
+  LineLen := 80 - Length(S) - 3;
   if LineLen < 0 then 
     LineLen := 0;
   for I := 1 to (LineLen div 2) do
     Write(#$86#$A2);
   if Odd(LineLen) then
     Write(' ');
-  Write(' ', S, ' '#$86#$A2);
-
+  Write(' ', S, ' -');
+  
   (* 色を戻す *)
   Write(#27'[0m');
 

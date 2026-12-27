@@ -26,20 +26,25 @@ type
   TFnKeyBuf = array [0..15] of Char;
 
 var
-  Lines:      array [1..MAX_LINES] of PLine;
-  LineCount:  Integer;
-  TopLine:    Integer;
-  CurLine:    Integer;
-  CurCol:     Integer;   (* 1-based *)
-  PrevLine:   Integer;   (* ^Q^P 用 *)
-  PrevCol:    Integer;
-  InsertMode: Boolean;
-  AutoIndent: Boolean;
-  Modified:   Boolean;
-  EditFile:   string;
-  UndoLine:   string;    (* ^Q^L 用 *)
-  UndoIdx:    Integer;
-  SavedFnKeys: array [1..10] of TFnKeyBuf;  
+  Lines:         array [1..MAX_LINES] of PLine;
+  LineCount:     Integer;
+  TopLine:       Integer;
+  CurLine:       Integer;
+  CurCol:        Integer;   (* 1-based *)
+  PrevLine:      Integer;   (* ^Q^P 用 *)
+  PrevCol:       Integer;
+  InsertMode:    Boolean;
+  AutoIndent:    Boolean;
+  Modified:      Boolean;
+  EditFile:      string;
+  UndoLine:      string;    (* ^Q^L 用 *)
+  UndoIdx:       Integer;
+  SavedFnKeys:   array [1..10] of TFnKeyBuf;
+  BlockStart:    Integer;
+  BlockStartCol: Integer;
+  BlockEnd:      Integer;
+  BlockEndCol:   Integer;
+  BlockVis:      Boolean;
 
 (*--- コンソール制御（PC-98 エスケープシーケンス + DOS キー入力） ---*)
 
@@ -155,16 +160,16 @@ begin
   for I := 1 to 10 do
     GetFnKey(I, SavedFnKeys[I]);
 
-  SetFnKey( 1, 'begin'#$0D'end;');    
-  SetFnKey( 2, 'if  then');           
-  SetFnKey( 3, 'for  to  do');        
-  SetFnKey( 4, 'while  do');          
+  SetFnKey( 1, 'begin'#$0D'end;');
+  SetFnKey( 2, 'if  then');
+  SetFnKey( 3, 'for  to  do');
+  SetFnKey( 4, 'while  do');
   SetFnKey( 5, 'repeat'#$0D'until ;');
-  SetFnKey( 6, 'program ;');          
-  SetFnKey( 7, 'else');               
-  SetFnKey( 8, 'goto ;');             
-  SetFnKey( 9, 'case  of'#$0D'end;'); 
-  SetFnKey(10, 'with  do');           
+  SetFnKey( 6, 'program ;');
+  SetFnKey( 7, 'else');
+  SetFnKey( 8, 'goto ;');
+  SetFnKey( 9, 'case  of'#$0D'end;');
+  SetFnKey(10, 'with  do');
 end;
 
 procedure RestoreFnKeys;
@@ -337,16 +342,21 @@ begin
     Lines[1] := nil;
     SetLine(1, '');
   end;
-  TopLine    := 1;
-  CurLine    := 1;
-  CurCol     := 1;
-  PrevLine   := 1;
-  PrevCol    := 1;
-  UndoIdx    := 0;
-  UndoLine   := '';
-  InsertMode := True;
-  AutoIndent := True;
-  Modified   := False;
+  TopLine       := 1;
+  CurLine       := 1;
+  CurCol        := 1;
+  PrevLine      := 1;
+  PrevCol       := 1;
+  UndoIdx       := 0;
+  UndoLine      := '';
+  InsertMode    := True;
+  AutoIndent    := True;
+  Modified      := False;
+  BlockStart    := 0;
+  BlockStartCol := 1;
+  BlockEnd      := 0;
+  BlockEndCol   := 1;
+  BlockVis      := False;
 end;
 
 function SaveFile: Boolean;
@@ -398,21 +408,66 @@ begin
   TextRev(False);
 end;
 
+function HasBlock: Boolean;
+begin
+  HasBlock := BlockVis and
+              (BlockStart >= 1) and (BlockEnd >= BlockStart) and
+              (BlockEnd <= LineCount) and
+              ((BlockEnd > BlockStart) or (BlockEndCol > BlockStartCol));
+end;
+
+procedure GetBlockRange(LineIdx, Len: Integer; var C1, C2: Integer);
+begin
+  C1 := 0;
+  C2 := 0;
+  if not HasBlock then Exit;
+  if (LineIdx < BlockStart) or (LineIdx > BlockEnd) then Exit;
+
+  if LineIdx = BlockStart then
+    C1 := BlockStartCol
+  else
+    C1 := 1;
+
+  if LineIdx = BlockEnd then
+    C2 := BlockEndCol - 1
+  else
+    C2 := Len;
+
+  if C1 < 1 then C1 := 1;
+  if C2 > Len then C2 := Len;
+end;
+
 procedure DrawLine(LineIdx: Integer);
 var
-  Y: Integer;
+  Y, Len, C1, C2: Integer;
   S: string;
 begin
   Y := EDIT_TOP + (LineIdx - TopLine);
   if (Y < EDIT_TOP) or (Y >= EDIT_TOP + EDIT_ROWS) then Exit;
   GotoXY(1, Y);
+
   if (LineIdx >= 1) and (LineIdx <= LineCount) then
   begin
     S := GetLine(LineIdx);
     if Length(S) > MAX_COL then
       S := Copy(S, 1, MAX_COL);
-    Write(S);
+    Len := Length(S);
+    GetBlockRange(LineIdx, Len, C1, C2);
+
+    if (C1 > 0) and (C2 >= C1) then
+    begin
+      if C1 > 1 then
+        Write(Copy(S, 1, C1 - 1));
+      TextRev(True);
+      Write(Copy(S, C1, C2 - C1 + 1));
+      TextRev(False);
+      if C2 < Len then
+        Write(Copy(S, C2 + 1, Len - C2));
+    end
+    else
+      Write(S);
   end;
+
   ClrEol;
 end;
 
@@ -528,6 +583,226 @@ begin
     Inc(CurLine);
     CurCol := 1;
   end;
+end;
+
+(*--- ブロック処理（文字単位） ---*)
+
+procedure CopyBlock;
+var
+  DstLine, DstCol, SrcLine, I, MidCount: Integer;
+  Head, Tail, Clip, S, SLeft, SRight: string;
+begin
+  if not HasBlock then Exit;
+
+  DstLine := CurLine;
+  DstCol  := CurCol;
+
+  (* ブロック内へのコピーは無視 *)
+  if (DstLine > BlockStart) and (DstLine < BlockEnd) then Exit;
+  if (BlockStart = BlockEnd) and (DstLine = BlockStart) and
+     (DstCol > BlockStartCol) and (DstCol < BlockEndCol) then Exit;
+
+  S := GetLine(DstLine);
+  SLeft  := Copy(S, 1, DstCol - 1);
+  SRight := Copy(S, DstCol, Length(S) - DstCol + 1);
+
+  if BlockStart = BlockEnd then
+  begin
+    (* 1行内のコピー *)
+    Clip := Copy(GetLine(BlockStart), BlockStartCol, BlockEndCol - BlockStartCol);
+    if Length(SLeft) + Length(Clip) + Length(SRight) > 255 then
+    begin
+      ShowMsg('Line too long!');
+      Exit;
+    end;
+    SetLine(DstLine, SLeft + Clip + SRight);
+    BlockStart    := DstLine;
+    BlockStartCol := DstCol;
+    BlockEnd      := DstLine;
+    BlockEndCol   := DstCol + Length(Clip);
+  end
+  else
+  begin
+    (* 複数行のコピー *)
+    MidCount := BlockEnd - BlockStart;
+    if LineCount + MidCount > MAX_LINES then
+    begin
+      ShowMsg('Buffer full!');
+      Exit;
+    end;
+    Head := Copy(GetLine(BlockStart), BlockStartCol, 255);
+    Tail := Copy(GetLine(BlockEnd), 1, BlockEndCol - 1);
+    if (Length(SLeft) + Length(Head) > 255) or
+       (Length(Tail) + Length(SRight) > 255) then
+    begin
+      ShowMsg('Line too long!');
+      Exit;
+    end;
+
+    SetLine(DstLine, SLeft + Head);
+    for I := 1 to MidCount - 1 do
+    begin
+      SrcLine := BlockStart + I;
+      if DstLine <= BlockStart then
+        Inc(SrcLine, I - 1);
+      if not InsertLine(DstLine + I, GetLine(SrcLine)) then
+      begin
+        ShowMsg('Buffer full!');
+        Exit;
+      end;
+    end;
+    if not InsertLine(DstLine + MidCount, Tail + SRight) then
+    begin
+      ShowMsg('Buffer full!');
+      Exit;
+    end;
+
+    BlockStart    := DstLine;
+    BlockStartCol := DstCol;
+    BlockEnd      := DstLine + MidCount;
+    BlockEndCol   := Length(Tail) + 1;
+  end;
+
+  Modified := True;
+  UndoIdx  := 0;
+end;
+
+procedure DeleteBlock;
+var
+  S1, S2: string;
+  Count, I: Integer;
+begin
+  if not HasBlock then Exit;
+
+  if BlockStart = BlockEnd then
+  begin
+    (* 1行内 *)
+    S1 := GetLine(BlockStart);
+    Delete(S1, BlockStartCol, BlockEndCol - BlockStartCol);
+    SetLine(BlockStart, S1);
+    CurLine := BlockStart;
+    CurCol  := BlockStartCol;
+  end
+  else
+  begin
+    (* 複数行 *)
+    S1 := Copy(GetLine(BlockStart), 1, BlockStartCol - 1);
+    S2 := GetLine(BlockEnd);
+    Delete(S2, 1, BlockEndCol - 1);
+    if Length(S1) + Length(S2) <= 255 then
+    begin
+      SetLine(BlockStart, S1 + S2);
+      Count := BlockEnd - BlockStart;
+      for I := 1 to Count do
+        DeleteLine(BlockStart + 1);
+    end
+    else
+    begin
+      ShowMsg('Line too long!');
+      Exit;
+    end;
+    CurLine := BlockStart;
+    CurCol  := BlockStartCol;
+  end;
+
+  ClampCol;
+  BlockStart    := 0;
+  BlockStartCol := 1;
+  BlockEnd      := 0;
+  BlockEndCol   := 1;
+  BlockVis      := False;
+  Modified      := True;
+  UndoIdx       := 0;
+  if EnsureVisible then ;
+end;
+
+procedure MoveBlock;
+var
+  OldBS, OldBSC, OldBE, OldBEC: Integer;
+  NewBS, NewBSC, NewBE, NewBEC: Integer;
+  DstLine, DstCol, MidCount, I: Integer;
+  S1, S2: string;
+begin
+  if not HasBlock then Exit;
+
+  DstLine := CurLine;
+  DstCol  := CurCol;
+
+  (* ブロック内への移動は無視 *)
+  if (DstLine > BlockStart) and (DstLine < BlockEnd) then Exit;
+  if (DstLine = BlockStart) and (DstLine = BlockEnd) and
+     (DstCol >= BlockStartCol) and (DstCol <= BlockEndCol) then Exit;
+
+  OldBS  := BlockStart;
+  OldBSC := BlockStartCol;
+  OldBE  := BlockEnd;
+  OldBEC := BlockEndCol;
+
+  (* まず移動先へコピー（BlockStart/End はコピー先に更新される） *)
+  CopyBlock;
+  if not Modified then Exit;
+
+  NewBS  := BlockStart;
+  NewBSC := BlockStartCol;
+  NewBE  := BlockEnd;
+  NewBEC := BlockEndCol;
+
+  (* 移動元がコピー挿入でずれた分を補正 *)
+  MidCount := OldBE - OldBS;
+  if (DstLine < OldBS) or ((DstLine = OldBS) and (DstCol <= OldBSC)) then
+  begin
+    Inc(OldBS, MidCount);
+    Inc(OldBE, MidCount);
+    if (DstLine = OldBS - MidCount) and (OldBS = OldBE) then
+    begin
+      Inc(OldBSC, NewBEC - NewBSC);
+      Inc(OldBEC, NewBEC - NewBSC);
+    end;
+  end;
+
+  (* 移動元を削除 *)
+  if OldBS = OldBE then
+  begin
+    S1 := GetLine(OldBS);
+    Delete(S1, OldBSC, OldBEC - OldBSC);
+    SetLine(OldBS, S1);
+  end
+  else
+  begin
+    S1 := Copy(GetLine(OldBS), 1, OldBSC - 1);
+    S2 := GetLine(OldBE);
+    Delete(S2, 1, OldBEC - 1);
+    if Length(S1) + Length(S2) <= 255 then
+    begin
+      SetLine(OldBS, S1 + S2);
+      for I := 1 to MidCount do
+        DeleteLine(OldBS + 1);
+    end;
+  end;
+
+  (* 新しいブロック座標が移動元の削除でずれた分を補正 *)
+  if (NewBS > OldBE) then
+  begin
+    Dec(NewBS, MidCount);
+    Dec(NewBE, MidCount);
+  end
+  else if (NewBS = OldBE) and (OldBS < OldBE) then
+  begin
+    Dec(NewBS, MidCount);
+    Dec(NewBE, MidCount);
+    NewBSC := NewBSC - (OldBEC - 1) + (OldBSC - 1);
+    if NewBS = NewBE then
+      NewBEC := NewBEC - (OldBEC - 1) + (OldBSC - 1);
+  end;
+
+  BlockStart    := NewBS;
+  BlockStartCol := NewBSC;
+  BlockEnd      := NewBE;
+  BlockEndCol   := NewBEC;
+  CurLine       := BlockStart;
+  CurCol        := BlockStartCol;
+  ClampCol;
+  if EnsureVisible then ;
 end;
 
 (*--- メインループ ---*)
@@ -895,7 +1170,7 @@ begin
           end;
         end;
 
-      (*--- ^K 終了 / 保存コマンド ---*)
+      (*--- ^K 終了 / 保存 / ブロックコマンド ---*)
       #$0B:
         begin
           Ch2 := UpCase(ReadKey);
@@ -918,6 +1193,57 @@ begin
                 ShowMsg('Save failed!');
             'Q', #$11: (* ^K^Q 保存せず終了 *)
               Done := True;
+            'B', #$02: (* ^K^B ブロック開始 *)
+              begin
+                BlockStart    := CurLine;
+                BlockStartCol := CurCol;
+                if (BlockEnd < BlockStart) or
+                   ((BlockEnd = BlockStart) and (BlockEndCol < BlockStartCol)) then
+                begin
+                  BlockEnd    := BlockStart;
+                  BlockEndCol := BlockStartCol;
+                end;
+                BlockVis := True;
+                NeedFull := True;
+              end;
+            'K', #$0B: (* ^K^K ブロック終了 *)
+              begin
+                BlockEnd    := CurLine;
+                BlockEndCol := CurCol;
+                if BlockStart = 0 then
+                begin
+                  BlockStart    := BlockEnd;
+                  BlockStartCol := BlockEndCol;
+                end;
+                if (BlockEnd < BlockStart) or
+                   ((BlockEnd = BlockStart) and (BlockEndCol < BlockStartCol)) then
+                begin
+                  BlockStart    := BlockEnd;
+                  BlockStartCol := BlockEndCol;
+                end;
+                BlockVis := True;
+                NeedFull := True;
+              end;
+            'H', #$08: (* ^K^H ブロック表示切替 *)
+              begin
+                BlockVis := not BlockVis;
+                NeedFull := True;
+              end;
+            'C', #$03: (* ^K^C ブロックコピー *)
+              begin
+                CopyBlock;
+                NeedFull := True;
+              end;
+            'V', #$16: (* ^K^V ブロック移動 *)
+              begin
+                MoveBlock;
+                NeedFull := True;
+              end;
+            'Y', #$19: (* ^K^Y ブロック削除 *)
+              begin
+                DeleteBlock;
+                NeedFull := True;
+              end;
           end;
         end;
 
@@ -958,7 +1284,7 @@ begin
 
     PlaceCursor;
   end;
-  
+
   RestoreFnKeys;
   ClearBuffer;
   RunMiniEdit := Saved;
