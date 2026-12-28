@@ -17,8 +17,7 @@ TPC /M /L TPI.PAS
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/243afb4d-c332-42d5-8a03-5081ef212ec3" />
 <p></p>
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/26868ba8-9a33-4a87-907b-6b658e1be3dd" />
-
+<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/d367f604-676e-4dea-826f-f47e581a51ab" />
 
 ### ・Logged drive:
 カレントドライブ。  
@@ -146,20 +145,6 @@ RED.EXE がインストールされていないか、パスに含まれていな
 
 ※ デバッグ機能を使うにはスタンドアロンデバッガとして Turbo Debugger PC-98 版 (`TD.EXE`) が必要です。
 
-### ・More(N)
-Dir 呼び出し等の `MORE` コマンド使用を切り替えます。 (トグル動作)
-
-`MORE` の操作は次の通りです。
-
-| キー | 説明 |
-|:---:|:---|
-| 〔Enter〕| 次の行を表示します。 |
-| 〔Space〕| 次ページを表示します。 |
-| 〔Q〕| 終了します。 |
-
-※ `MORE` コマンドを使うには `MORE.EXE` にパスが通っている必要があります。  
-※ `[compiler Options]` メニューに `O` キーを割り当てたため `[More]` メニューには、 **`N`** キーが割り当てられています。
-
 ### ・Debug
 **Turbo Debugger** を使用します。 (トグル動作)
 
@@ -172,8 +157,13 @@ Dir 呼び出し等の `MORE` コマンド使用を切り替えます。 (トグ
 
 ※ デバッグ機能を使うにはスタンドアロンデバッガとして Turbo Debugger PC-98 版 (`TD.EXE`) が必要です。
 
-### ・Dir
-`COMMAND.COM` の `DIR` をカレントディレクトリ (Active Directory) で実行します。`Dir mask:` に何も入力しないと全ファイルをリストアップします。`Dir mask:` には `*.pas` のようにワイルドカードを指定可能です。
+### ・Dos
+一時的に MS-DOS シェル（コマンドプロンプト）を起動します。
+
+<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/05cc0c21-1bc1-49f7-a5e0-cc69378289dc" />
+
+- `DIR`、`COPY`、`REN`、`GREP` などの外部コマンドを自由に実行できます。
+- 作業が終わったら **EXIT** を入力して IDE に戻ることができます（起動前のディレクトリに復帰します）。
 
 ### ・Quit
 ミニ IDE を終了します。
