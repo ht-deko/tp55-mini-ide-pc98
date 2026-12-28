@@ -15,7 +15,8 @@ TPC /M /L TPI.PAS
 
 `TPI.EXE` を実行してください。ミニ IDE は Turbo Pascal 3.x ライクな操作となっています。
 
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/243afb4d-c332-42d5-8a03-5081ef212ec3" />  
+<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/243afb4d-c332-42d5-8a03-5081ef212ec3" />
+<p></p>
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/26868ba8-9a33-4a87-907b-6b658e1be3dd" />
 
 
