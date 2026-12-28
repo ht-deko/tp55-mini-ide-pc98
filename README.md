@@ -180,13 +180,13 @@ RED.EXE がインストールされていないか、パスに含まれていな
 | **`F`** | **Find run-time error** | 実行時エラー発生時に表示されるアドレス（`SEG:OFS` 形式）を入力して、エラー発生箇所を特定します。<br>内部で `TPC /M /L /F<SEG:OFS>` を実行し、ソースが見つかった場合は `Enter` で外部エディタ（または内蔵エディタ）の該当行・桁へジャンプします。 |
 | **`Q`** / **`ESC`** | **Quit** | サブメニューを閉じてメインメニューに戻ります。 |
 
-#### `Find run-time error` (`F`) の使い方
+#### Find run-time error (F) の使い方
 
 1. `R` でプログラムを実行し、実行時エラーが出たら表示されたアドレス（例: `Runtime error 200 at 0000:01A3.` の **`0000:01A3`**）を控えます。
 2. メインメニューで `O` → `F` を押し、`Error address (SEG:OFS):` に控えたアドレスを入力します。
 3. 該当箇所が見つかるとソース行が表示され、`Press <Enter> to Edit, <ESC> to Sub menu` と表示されます。
-   - **`Enter`**: エディタを開いて該当の行・桁へジャンプします。
-   - **`ESC`**: compiler Options サブメニューに戻ります。
+     - **`Enter`**: エディタを開いて該当の行・桁へジャンプします。
+     - **`ESC`**: compiler Options サブメニューに戻ります。
 
 > **補足:**
 > - 正確な位置を特定するため、エラーが出たときと同じソース・同じコンパイル条件（`Debug` の `On` / `Off` など）のまま `F` を実行してください。
@@ -233,12 +233,11 @@ TPI /AB:\SRC /WTEST
 
 各種設定についてです。直接ソースコードをいじってお好きにカスタマイズしてください。
 
-### Debug と More
+### Debug の初期状態
 
-Debug と More の初期状態は `TPI.PAS` で設定します。
+Debug の初期状態は `TPI.PAS` で設定します。
 
 ```pascal
-  UseMoreCmd  := False;
   UseDebugger := False;
 ```
 
