@@ -19,23 +19,23 @@ TPC /M /L TPI.PAS
 <p></p>
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/d367f604-676e-4dea-826f-f47e581a51ab" />
 
-### ・Logged drive:
+### ・Logged drive: (L)
 カレントドライブ。  
 `A:\WORK` のようにパスと同時に指定可能です。
 
-### ・Active directory:
+### ・Active directory: (A)
 カレントディレクトリ。  
 `A:\WORK` のようにドライブと同時に指定可能です。
 
-### ・Work file:
+### ・Work file: (W)
 編集/コンパイル対象のファイル。  
 ファイル名だけを指定するとカレントディレクトリのファイルとみなします。拡張子を指定しなかった場合には `*.pas` であるとみなします。
 
-### ・Main file:
+### ・Main file: (M)
 コンパイル対象のファイル。メインファイルが指定されている場合、ワークファイルが何であれメインファイルをコンパイルします。  
 ファイル名だけを指定するとカレントディレクトリのファイルとみなします。拡張子を指定しなかった場合には `*.pas` であるとみなします。
 
-### ・Edit
+### ・Edit (E)
 エディタを起動します。外部エディタはデフォルトで **RED / RED2** (RED.EXE) が指定されています。
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/a027683d-a053-4c54-bfdd-023a3edb0cf2" />
@@ -127,7 +127,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 </details>
 
 
-### ・Compile
+### ・Compile (C)
 コマンドラインコンパイラ `TPC.EXE` を呼び出します。
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/f016b6c0-6c8d-4e7b-a782-b2f9680774a5" />
@@ -136,7 +136,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 
 正しくコンパイルできなかった場合、そのまま`〔Enter〕`キーを押すとエラーのあるファイルを読み込んでエラー位置へジャンプします。`〔Esc〕`キーを押すと何もせずメニューに戻ります。
 
-### ・Run
+### ・Run (R)
 コンパイル済の `*.EXE` を実行します。
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/ed352a85-cdf6-4d08-9cf9-8719ebdb7108" />
@@ -145,7 +145,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 
 ※ デバッグ機能を使うにはスタンドアロンデバッガとして Turbo Debugger PC-98 版 (`TD.EXE`) が必要です。
 
-### ・Debug
+### ・Debug (B)
 **Turbo Debugger** を使用します。 (トグル動作)
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/8f6ce5ff-31f6-4125-a03a-b4aa5ed9f11e" />
@@ -157,7 +157,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 
 ※ デバッグ機能を使うにはスタンドアロンデバッガとして Turbo Debugger PC-98 版 (`TD.EXE`) が必要です。
 
-### ・Dos
+### ・Dos (D)
 一時的に MS-DOS シェル（コマンドプロンプト）を起動します。
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/05cc0c21-1bc1-49f7-a5e0-cc69378289dc" />
@@ -165,12 +165,12 @@ RED.EXE がインストールされていないか、パスに含まれていな
 - `DIR`、`COPY`、`REN`、`GREP` などの外部コマンドを自由に実行できます。
 - 作業が終わったら **EXIT** を入力して IDE に戻ることができます（起動前のディレクトリに復帰します）。
 
-### ・Quit
+### ・Quit (Q)
 ミニ IDE を終了します。
 
-### ・compiler Options サブメニュー
+### ・compiler Options サブメニュー (O)
 
-メインメニューで `O` を押すと、Turbo Pascal 3.0 風のコンパイラオプション（compiler Options）サブメニューが開きます。
+Turbo Pascal 3.0 風のコンパイラオプション（compiler Options）サブメニューが開きます。
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/7e7e0f5f-c671-481c-9da3-c8b48bd37571" />  
 
@@ -180,7 +180,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 | **`F`** | **Find run-time error** | 実行時エラー発生時に表示されるアドレス（`SEG:OFS` 形式）を入力して、エラー発生箇所を特定します。<br>内部で `TPC /M /L /F<SEG:OFS>` を実行し、ソースが見つかった場合は `Enter` で外部エディタ（または内蔵エディタ）の該当行・桁へジャンプします。 |
 | **`Q`** / **`ESC`** | **Quit** | サブメニューを閉じてメインメニューに戻ります。 |
 
-#### Find run-time error (F) の使い方
+#### Find run-time error の使い方
 
 1. `R` でプログラムを実行し、実行時エラーが出たら表示されたアドレス（例: `Runtime error 200 at 0000:01A3.` の **`0000:01A3`**）を控えます。
 2. メインメニューで `O` → `F` を押し、`Error address (SEG:OFS):` に控えたアドレスを入力します。
