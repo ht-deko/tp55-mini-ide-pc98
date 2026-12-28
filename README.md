@@ -181,6 +181,8 @@ Dir 呼び出し等の `MORE` コマンド使用を切り替えます。 (トグ
 
 メインメニューで `O` を押すと、Turbo Pascal 3.0 風のコンパイラオプション（compiler Options）サブメニューが開きます。
 
+<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/7e7e0f5f-c671-481c-9da3-c8b48bd37571" />  
+
 | キー | 項目 | 説明 |
 | :--- | :--- | :--- |
 | **`P`** | **command line Parameters** | プログラム実行時（`R`）に渡すコマンドライン引数を設定します。<br>`Debug` が `On` の場合は `TD /P <EXE> <引数>`、`Off` の場合は `<EXE> <引数>` として実行されます。 |
