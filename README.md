@@ -49,7 +49,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/2df26e6b-b512-4381-8dc2-15c226d9af11" />
 
 <details>
-<summary>[ビルトインエディタ キーボードショートカット]</summary>
+<summary>[ビルトインエディタのキーボードショートカット]</summary>
 
 #### カーソル移動・スクロール
 | キー | 動作 |
