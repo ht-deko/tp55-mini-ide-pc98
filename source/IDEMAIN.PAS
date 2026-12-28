@@ -44,7 +44,6 @@ const
 
 var
   IdeRec: TIdeRec;
-  UseMoreCmd: Boolean;
   UseDebugger: Boolean;
   HideMenu: Boolean;
   RunParams: string[79];
@@ -448,7 +447,6 @@ end;
 
 procedure Menu;
 const
-  USE_STR: array[Boolean] of string[7] = ('Not use', 'Use');
   DEBUG_STR: array[Boolean] of string[3] = ('Off', 'On');
 begin
   TextBackground(DEFAULT_BACK);
@@ -466,11 +464,9 @@ begin
     LabeledTextXY( 1, 7, 'Edit', '');
     LabeledTextXY(10, 7, 'Compile', '');
     LabeledTextXY(19, 7, 'Run', '');
-    WriteTextXY  (25, 7, 'More(', False);
-    LabeledTextXY(30, 7, 'N): ', USE_STR[UseMoreCmd]);
-    WriteTextXY  (44, 7, 'De', False);
-    LabeledTextXY(46, 7, 'bug: ', DEBUG_STR[UseDebugger]);
-    LabeledTextXY( 1, 9, 'Dir', '');
+    WriteTextXY  (25, 7, 'De', False);
+    LabeledTextXY(27, 7, 'bug: ', DEBUG_STR[UseDebugger]);
+    LabeledTextXY( 1, 9, 'Dos', '');
     LabeledTextXY(10, 9, 'Quit', '');
     WriteTextXY  (16, 9, 'compiler', False);
     LabeledTextXY(25, 9, 'Options', '');
@@ -814,11 +810,6 @@ begin
     ExecCmd(ExeFile + ' ' + RunParams, True);
 end;
 
-procedure Command_N;
-begin
-  UseMoreCmd := not UseMoreCmd;
-end;
-
 procedure Command_FindRuntimeErr;
 var
   Target, AddrStr, TmpFile, ErrFile: string;
@@ -918,18 +909,23 @@ end;
 
 procedure Command_D;
 var
-  FileMask, Cmd: string;
+  OldDir: string;
 begin
-  LineBreak;
-  PromptText('Dir Mask: ', False);
-  ReadLn(FileMask);
-  FileMask := Trim(FileMask);
-  if FileMask = '' then
-    FileMask := '*.*';
-  Cmd := 'DIR ' + CombinedPath(IdeRec.FullPath, FileMask);
-  if UseMoreCmd then
-    Cmd := Cmd + ' | MORE';
-  ExecCmd(Cmd, True);
+  GetDir(0, OldDir);
+  ClrScr;
+  WriteLn('Type EXIT to return to IDE.');
+  WriteLn;
+{$I-}
+  ChDir(IdeRec.FullPath);
+{$I+}
+  SwapVectors;
+  Exec(GetEnv('COMSPEC'), '');
+  SwapVectors;
+{$I-}
+  ChDir(OldDir);
+{$I+}
+  FlushKeyBuf;
+  TextCursor(True);
 end;
 
 function Command_Q: Boolean;
@@ -973,10 +969,6 @@ begin
              end;
         'R': begin
                Command_R;
-               goto JP;
-             end;
-        'N': begin
-               Command_N;
                goto JP;
              end;
         'B': begin
