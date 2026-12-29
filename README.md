@@ -3,6 +3,7 @@ Embarcadero からアンティークソフトウェアとして無償公開さ�
 
  - [Antique Software: Turbo Pascal v5.5 (Embarcadero)](http://altd.embarcadero.com/download/museum/tp55.zip)
 
+
 ## インストール
 
 Turbo Pascal 5.5 のコマンドラインコンパイラ `TPC.EXE` を使い、次のようにしてミニ IDE をビルドしてください。
@@ -11,11 +12,17 @@ Turbo Pascal 5.5 のコマンドラインコンパイラ `TPC.EXE` を使い、�
 TPC /M /L TPI.PAS
 ```
 
+Delphi 1 のコマンドラインコンパイラ向けミニ IDE も用意されています。コマンドラインコンパイラ `DCC.EXE` を使い、次のようにしてミニ IDE をビルドしてください。
+
+```
+DCC /CD /M /L DCI.DPR
+```
+
 ## 使い方
 
-`TPI.EXE` を実行してください。ミニ IDE は Turbo Pascal 3.x ライクな操作となっています。
+`TPI.EXE` (または `DCI.EXE`) を実行してください。ミニ IDE は Turbo Pascal 3.x ライクな操作となっています。
 
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/243afb4d-c332-42d5-8a03-5081ef212ec3" />
+<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/0d21d428-6b76-44b6-8606-b4fa15243e8f" />
 <p></p>
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/d367f604-676e-4dea-826f-f47e581a51ab" />
 
@@ -172,12 +179,12 @@ RED.EXE がインストールされていないか、パスに含まれていな
 
 Turbo Pascal 3.0 風のコンパイラオプション（compiler Options）サブメニューが開きます。
 
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/7e7e0f5f-c671-481c-9da3-c8b48bd37571" />  
+<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/8f0cbea6-c103-475b-9f00-d0be88ed11fd" />
 
 | キー | 項目 | 説明 |
 | :--- | :--- | :--- |
 | **`P`** | **command line Parameters** | プログラム実行時（`R`）に渡すコマンドライン引数を設定します。<br>`Debug` が `On` の場合は `TD /P <EXE> <引数>`、`Off` の場合は `<EXE> <引数>` として実行されます。 |
-| **`T`** | **Target** | ビルドターゲットを選択します (Delphi のみ)。<br> | ターゲットとして `DOS Real`、`DPMI16`、`Win16` を選択可能です。
+| **`T`** | **Target** | ビルドターゲットを選択します (Delphi のみ)。<br>ターゲットとして `DOS Real`、`DPMI16`、`Win16` を選択可能です。
 | **`F`** | **Find run-time error** | 実行時エラー発生時に表示されるアドレス（`SEG:OFS` 形式）を入力して、エラー発生箇所を特定します。<br>内部で `TPC /M /L /F<SEG:OFS>` を実行し、ソースが見つかった場合は `Enter` で外部エディタ（または内蔵エディタ）の該当行・桁へジャンプします。 |
 | **`Q`** / **`ESC`** | **Quit** | サブメニューを閉じてメインメニューに戻ります。 |
 
