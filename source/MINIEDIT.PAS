@@ -1,7 +1,8 @@
 (****************************************************************************)
-(* Mini Full-Screen Editor (for Turbo Pascal 5.5 / PC-98)                   *)
+(* Mini Full-Screen Editor (for Turbo Pascal 5.5)                           *)
 (****************************************************************************)
 unit MiniEdit;
+{$I MACHINE.INC}
 
 {$D-,I-,S-}
 
@@ -12,12 +13,16 @@ function RunMiniEdit(FileName: string; StartLine, StartCol: Integer): Boolean;
 implementation
 
 uses
-  Dos;
+  Dos, ConCtrl;
 
 const
   MAX_LINES = 500;
   EDIT_TOP  = 2;
+  {$IFDEF PC98}
   EDIT_ROWS = 22; (* 2..23行目=編集領域, 1行目=ステータス, 24行目=ヘルプ, 25行目=ファンクションキー *)
+  {$ELSE}
+  EDIT_ROWS = 23; (* 2..24行目=編集領域, 1行目=ステータス, 25行目=ヘルプ *)
+  {$ENDIF}
   MAX_COL   = 80;
   TAB_WIDTH = 2;
 
@@ -47,75 +52,6 @@ var
   BlockVis: Boolean;
   FindStr: string;   (* ^Q^F / ^Q^A / ^L 用 *)
   ReplStr: string;   (* ^Q^A 用 *)
-
-(*--- コンソール制御（PC-98 エスケープシーケンス + DOS キー入力） ---*)
-
-procedure ClrScr;
-begin
-  Write(#27'[2J'#27'[H');
-end;
-
-procedure ClrEol;
-begin
-  Write(#27'[K');
-end;
-
-procedure GotoXY(X, Y: Byte);
-begin
-  Write(#27'[', Y, ';', X, 'H');
-end;
-
-procedure TextRev(On: Boolean);
-begin
-  if On then
-    Write(#27'[7m')
-  else
-    Write(#27'[0m');
-end;
-
-procedure TextCursor(Show: Boolean);
-begin
-  if Show then
-    Write(#27'[>5l')
-  else
-    Write(#27'[>5h');
-end;
-
-function KeyPressed: Boolean;
-var
-  Regs: Registers;
-begin
-  Regs.AH := $0B;
-  MsDos(Regs);
-  KeyPressed := (Regs.AL = $FF);
-end;
-
-function ReadKey: Char;
-var
-  Regs: Registers;
-  Ch: Char;
-begin
-  Regs.AH := $07;
-  MsDos(Regs);
-  Ch := Chr(Regs.AL);
-  if (Ch = #$1B) and KeyPressed then
-  begin
-    Regs.AH := $07;
-    MsDos(Regs);
-    case Chr(Regs.AL) of
-      'R': ReadKey := #$16; (* F03 INS  -> ^V (挿入/上書切替) *)
-      'S': ReadKey := #$07; (* F04 DEL  -> ^G (1文字削除) *)
-      'H': ReadKey := #$05; (* F05 UP   -> ^E (1行上) *)
-      'K': ReadKey := #$13; (* F06 <--  -> ^S (1文字左) *)
-      'M': ReadKey := #$04; (* F07 -->  -> ^D (1文字右) *)
-      'P': ReadKey := #$18; (* F08 DOWN -> ^X (1行下) *)
-    else
-      ReadKey := #$1B;
-    end;
-  end
-  else
-    ReadKey := Ch;
-end;
 
 (*--- ファンクションキーヘルパー ---*)
 
@@ -157,6 +93,7 @@ begin
 end;
 
 procedure SetupEditorFnKeys;
+{$IFDEF PC98}
 var
   I: Integer;
 begin
@@ -173,14 +110,21 @@ begin
   SetFnKey(8, 'goto ;');
   SetFnKey(9, 'case  of'#$0D'end;');
   SetFnKey(10, 'with  do');
+{$ELSE}
+begin
+{$ENDIF}
 end;
 
 procedure RestoreFnKeys;
+{$IFDEF PC98}
 var
   I: Integer;
 begin
   for I := 1 to 10 do
     SetFnKeyBuf(I, SavedFnKeys[I]);
+{$ELSE}
+begin
+{$ENDIF}
 end;
 
 (*--- Shift-JIS 判定ヘルパー ---*)
@@ -412,8 +356,12 @@ procedure DrawStatus;
 begin
   TextCursor(False);
   GotoXY(1, 1);
+  {$IFDEF PC98}
   TextRev(True);
   Write(#27'[7;36m');
+  {$ELSE}
+  Write(#27'[0;30;46m');
+  {$ENDIF}
   Write(' Line ', CurLine: 4, ' Col ', CurCol: 3, ' ');
   if InsertMode then
     Write('Insert ')
@@ -423,20 +371,28 @@ begin
     Write('Indent ')
   else
     Write('       ');
+  {$IFDEF PC98}
   Write(#27'[7;37m');
+  {$ELSE}
+  Write(#27'[0;30;47m');
+  {$ENDIF}
   if Modified then
     Write('* ')
   else
     Write('  ');
   Write(EditFile);
   ClrEol;
+  {$IFDEF PC98}
   TextRev(False);
+  {$ELSE}
+  Write(#27'[0m');
+  {$ENDIF}
   TextCursor(True);
 end;
 
 procedure DrawHelp;
 begin
-  GotoXY(1, 24);
+  GotoXY(1, EDIT_ROWS + 2);
   TextRev(True);
   Write(' ^E/^X/^S/^D:Move ^A/^F:Word ^R/^C:Pg ^Q:Ext ^L:Next ^Y:DelLn ^K^D:End ^K^S:Sv');
   ClrEol;
@@ -569,7 +525,7 @@ end;
 
 procedure ShowMsg(Msg: string);
 begin
-  GotoXY(1, 24);
+  GotoXY(1, EDIT_ROWS + 2);
   TextRev(True);
   Write(' ', Msg, ' (Press any key)');
   ClrEol;
@@ -586,12 +542,12 @@ begin
   S := Value;
   while True do
   begin
-    GotoXY(1, 24);
+    GotoXY(1, EDIT_ROWS + 2);
     TextRev(True);
     Write(' ', Prompt, S);
     ClrEol;
     TextRev(False);
-    GotoXY(Length(Prompt) + Length(S) + 2, 24);
+    GotoXY(Length(Prompt) + Length(S) + 2, EDIT_ROWS + 2);
     Ch := ReadKey;
     case Ch of
       #$0D: (* Enter: 確定 *)
@@ -755,7 +711,7 @@ begin
         else
         begin
           DrawScreen;
-          GotoXY(1, 24);
+          GotoXY(1, EDIT_ROWS + 2);
           TextRev(True);
           Write(' Replace (Y/N/A/ESC)? ');
           ClrEol;

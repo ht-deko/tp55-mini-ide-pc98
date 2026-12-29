@@ -2,7 +2,7 @@
 (* IDE Main Unit (for Turbo Pascal 5.5 / PC-98)                             *)
 (****************************************************************************)
 unit IDEMain;
-
+{$I MACHINE.INC}
 {$D-,I-,S-}
 
 interface
@@ -48,86 +48,13 @@ var
   HideMenu: Boolean;
   RunParams: string[79];
 
-(*--- コンソール制御ヘルパー ---*)
-procedure ClrScr;
-procedure ClrEol;
-procedure GotoXY(X, Y: Byte);
-procedure TextColor(Color: Byte);
-procedure TextBackground(Color: Byte);
-procedure TextCursor(Show: Boolean);
-function ReadKey: Char;
-function KeyPressed: Boolean;
-procedure FlushKeyBuf;
-
 (*--- IDE 本体 ---*)
 procedure RunIDE;
 
 implementation
 
 uses
-  Dos, MiniEdit;
-
-(*--- コンソール制御（PC-98 エスケープシーケンス + DOS キー入力） ---*)
-
-procedure ClrScr;
-begin
-  Write(#27'[2J'#27'[H');
-end;
-
-procedure ClrEol;
-begin
-  Write(#27'[K');
-end;
-
-procedure GotoXY(X, Y: Byte);
-begin
-  Write(#27'[', Y, ';', X, 'H');
-end;
-
-procedure TextColor(Color: Byte);
-begin
-  Write(#27'[', 30 + (Color and 7), 'm');
-end;
-
-procedure TextBackground(Color: Byte);
-begin
-  if Color = 0 then
-    Write(#27'[0m')
-  else
-    Write(#27'[7m');
-end;
-
-procedure TextCursor(Show: Boolean);
-begin
-  if Show then
-    Write(#27'[>5l')
-  else
-    Write(#27'[>5h');
-end;
-
-function ReadKey: Char;
-var
-  Regs: Registers;
-begin
-  Regs.AH := $07; (* エコーなし直接入力 *)
-  MsDos(Regs);
-  ReadKey := Chr(Regs.AL);
-end;
-
-function KeyPressed: Boolean;
-var
-  Regs: Registers;
-begin
-  Regs.AH := $0B;
-  MsDos(Regs);
-  KeyPressed := (Regs.AL = $FF);
-end;
-
-procedure FlushKeyBuf;
-begin
-  while KeyPressed do
-    if ReadKey = #$00 then ;
-end;
+  Dos, ConCtrl, MiniEdit;
 
 (*--- 文字列・パス ヘルパー ---*)
 
@@ -411,25 +338,25 @@ begin
   ClrScr;
 
   (* 1行目: 白でタイトルとバージョン *)
-  Write(#27'[0;37m');
-  Write(#27'[1;1H', '  ', IdeRec.TitleStr);
-  Write(#27'[1;33H', IdeRec.VersionStr);
+  TextColor(White);
+  WriteTextXY(1, 1, '  ' + IdeRec.TitleStr, False);
+  WriteTextXY(33, 1, IdeRec.VersionStr, False);
 
   (* 2行目: シアンの罫線 + Copyright *)
-  Write(#27'[0;36m');
-  Write(#27'[2;1H');
+  TextColor(Cyan);
+  GotoXY(1, 2);
   S := IdeRec.CopyrightStr;
   LineLen := 80 - Length(S) - 3;
   if LineLen < 0 then
     LineLen := 0;
-  for I := 1 to (LineLen div 2) do
-    Write(#$86#$A2);
-  if Odd(LineLen) then
+  for I := 1 to (LineLen div RULE_WIDTH) do
+    Write(RULE_STR);
+  if (LineLen mod RULE_WIDTH) <> 0 then
     Write(' ');
   Write(' ', S, ' -');
 
   (* 色を戻す *)
-  Write(#27'[0m');
+  TextColor(DEFAULT_FORE);
 
   LinePos := 4;
   if IdeRec.HasEditor then
@@ -758,7 +685,12 @@ begin
     DeleteTempFile(TmpFile);
 
     WriteLn;
-    Write(#27'[7;31m ', 'Press <Enter> to Edit, <ESC> to Menu ', #27'[0m');
+    {$IFDEF PC98}
+    Write(#27'[7;31m');
+    {$ELSE}
+    Write(#27'[0;30;41m');
+    {$ENDIF}    
+    Write(' Press <Enter> to Edit, <ESC> to Menu ', #27'[0m');
     FlushKeyBuf;
     repeat
       Ch := ReadKey;
@@ -845,7 +777,12 @@ begin
     DeleteTempFile(TmpFile);
 
     WriteLn;
-    Write(#27'[7;37m ', 'Press <Enter> to Edit, <ESC> to Sub menu ', #27'[0m');
+    {$IFDEF PC98}
+    Write(#27'[7;37m');
+    {$ELSE}
+    Write(#27'[0;30;47m');
+    {$ENDIF}
+    Write(' Press <Enter> to Edit, <ESC> to Sub menu ', #27'[0m');
     FlushKeyBuf;
     repeat
       Ch := ReadKey;
