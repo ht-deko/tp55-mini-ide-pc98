@@ -152,9 +152,9 @@ begin
     Write(#27'[7m');
 end;
 
-procedure TextRev(On: Boolean);
+procedure TextRev(Rev: Boolean);
 begin
-  if On then
+  if Rev then
     Write(#27'[7m')
   else
     Write(#27'[0m');
