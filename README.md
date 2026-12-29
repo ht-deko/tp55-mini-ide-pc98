@@ -36,7 +36,7 @@ TPC /M /L TPI.PAS
 ファイル名だけを指定するとカレントディレクトリのファイルとみなします。拡張子を指定しなかった場合には `*.pas` であるとみなします。
 
 ### ・Edit (E)
-エディタを起動します。外部エディタはデフォルトで **RED / RED2** (RED.EXE) が指定されています。
+エディタを起動します。外部エディタはデフォルトで **RED / RED2** (RED.EXE) が指定されています [^2]。
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/a027683d-a053-4c54-bfdd-023a3edb0cf2" />
 
@@ -143,7 +143,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 
 `Debug=On` の場合、**Turbo Debugger** が EXE を読み込んだ状態で起動します。
 
-※ デバッグ機能を使うにはスタンドアロンデバッガとして Turbo Debugger PC-98 版 (`TD.EXE`) が必要です。
+※ デバッグ機能を使うにはスタンドアロンデバッガとして Turbo Debugger PC-98 版 (`TD.EXE`) が必要です [^1]。
 
 ### ・Debug (B)
 **Turbo Debugger** を使用します。 (トグル動作)
@@ -155,7 +155,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 | Compile| コンパイラに `/M /L` を渡します | コンパイラに `/M /L /V` を渡します |
 | Run| コンパイルした EXE を実行します | コンパイルした EXE を Turbo Debugger でデバッグ実行します |
 
-※ デバッグ機能を使うにはスタンドアロンデバッガとして Turbo Debugger PC-98 版 (`TD.EXE`) が必要です。
+※ デバッグ機能を使うにはスタンドアロンデバッガとして Turbo Debugger PC-98 版 (`TD.EXE`) が必要です [^1]。
 
 ### ・Dos (D)
 一時的に MS-DOS シェル（コマンドプロンプト）を起動します。
@@ -242,7 +242,7 @@ Debug の初期状態は `TPI.PAS` で設定します。
 ```
 
 ### 外部エディタ
-外部エディタは `IDEMAIN.PAS` で設定します。
+外部エディタは `IDEMAIN.PAS` で設定します [^2]。
 
 ```pascal
 const
@@ -260,3 +260,6 @@ const
 **See also:**
 
  - [アンティークソフトウェアとして無償公開されている Turbo Pascal 5.5 を PC-98 で使う (Qiita)](https://qiita.com/ht_deko/items/0bcbf558d5665c340598)
+
+[^1]: Turbo Debugger はアンティークソフトウエアとして公開されていません。Turbo Debugger は機種依存するため、PC-98 用が必要です。
+[^2]: RED / RED2 はライフボート社の製品です。NEC 版 MS-DOS にはテキストエディタ **SEDIT** が最初から付属していますが、行/桁ジャンプの機能がありません。
