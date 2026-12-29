@@ -177,6 +177,7 @@ Turbo Pascal 3.0 風のコンパイラオプション（compiler Options）サ�
 | キー | 項目 | 説明 |
 | :--- | :--- | :--- |
 | **`P`** | **command line Parameters** | プログラム実行時（`R`）に渡すコマンドライン引数を設定します。<br>`Debug` が `On` の場合は `TD /P <EXE> <引数>`、`Off` の場合は `<EXE> <引数>` として実行されます。 |
+| **`T`** | **Target** | ビルドターゲットを選択します (Delphi のみ)。<br> | ターゲットとして `DOS Real`、`DPMI16`、`Win16` を選択可能です。
 | **`F`** | **Find run-time error** | 実行時エラー発生時に表示されるアドレス（`SEG:OFS` 形式）を入力して、エラー発生箇所を特定します。<br>内部で `TPC /M /L /F<SEG:OFS>` を実行し、ソースが見つかった場合は `Enter` で外部エディタ（または内蔵エディタ）の該当行・桁へジャンプします。 |
 | **`Q`** / **`ESC`** | **Quit** | サブメニューを閉じてメインメニューに戻ります。 |
 
@@ -247,27 +248,19 @@ TPI /AB:\SRC /WTEST
 {.$DEFINE PC98}
 ```
 
-### Debug の初期状態
+### IDE の設定
 
-Debug の初期状態は `TPI.PAS` で設定します。
-
-```pascal
-  UseDebugger := False;
-```
-
-### 外部エディタ
-外部エディタは `IDEMAIN.PAS` で設定します [^2]。
+IDE の設定はプログラムファイル `TPI.PAS` で設定します (Delphi は `DCI.DPR`)。
 
 ```pascal
-const
-  EDITOR_NAME      = 'RED.EXE';          (* お使いのエディタに合わせて変更 *)
-  EDITOR_ERRPARAM  = '-$(LINE) $(FILE)'; (* エラー発生時のパラメータ       *)
-                                         (* $(FILE)  : 編集ファイル        *)
-                                         (* $(LINE)  : エラー行            *)
-                                         (* $(COLUMN): エラー桁            *)
+    UseExEditor     := False; (* External Editor *)
+    ExEditorName    := 'RED.EXE';
+    ExEditorParam   := '-$(LINE) $(FILE)';
+    UseDebugger     := False; (* Default Value *)
+    HideMenu        := False; (* Default Value *)
 ```
 
-コンパイル時にエラーがあった際、エディタが対応していればエラー位置へカーソルをジャンプさせる事ができます。外部エディタとしてデフォルトで指定されている RED.EXE は `-<行番号>` で行だけ指定可能なので、`-$(LINE)` が渡されています。
+コンパイル時にエラーがあった際、エディタが対応していればエラー位置へカーソルをジャンプさせる事ができます。外部エディタとしてサンプルで指定されている RED.EXE は `-<行番号>` で行だけ指定可能なので、`-$(LINE)` が渡されています。
 
 ---
 
