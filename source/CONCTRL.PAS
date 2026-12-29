@@ -1,5 +1,5 @@
 (****************************************************************************)
-(* Console Control Unit (for Turbo Pascal 5.5 / PC-98 & PC/AT)              *)
+(* Console Control Unit (Mini IDE for Turbo Pascal Command-line compiler)   *)
 (****************************************************************************)
 unit ConCtrl;
 {$I MACHINE.INC}
@@ -24,7 +24,7 @@ procedure ClrEol;
 procedure GotoXY(X, Y: Byte);
 procedure TextColor(Color: Byte);
 procedure TextBackground(Color: Byte);
-procedure TextRev(On: Boolean);
+procedure TextRev(Rev: Boolean);
 procedure TextCursor(Show: Boolean);
 function ReadKey: Char;
 function KeyPressed: Boolean;
@@ -63,9 +63,9 @@ begin
     Write(#27'[7m');
 end;
 
-procedure TextRev(On: Boolean);
+procedure TextRev(Rev: Boolean);
 begin
-  if On then
+  if Rev then
     Write(#27'[7m')
   else
     Write(#27'[0m');

@@ -1,5 +1,5 @@
 (****************************************************************************)
-(* IDE Main Program (for Turbo Pascal 5.5)                                  *)
+(* IDE Main Program (Mini IDE for Turbo Pascal Command-line compiler)       *)
 (****************************************************************************)
 program TPI;
 {$M 16384, 0, 65536}
@@ -9,13 +9,19 @@ uses
   Dos, IDEMain;
 
 begin
-  IdeRec.TitleStr    := 'Turbo Pascal 5.5 CC IDE';
-  IdeRec.VersionStr  := 'Version 2.00';
-  IdeRec.CopyrightStr:= 'Copyright (C) DEKO 2026';
-  IdeRec.DefaultExt  := '.PAS';
-
-  UseDebugger := False;
-  HideMenu    := False;
-
+  with IdeRec do
+  begin
+    TitleStr        := 'Turbo Pascal 5.5 CC IDE';
+    VersionStr      := 'Version 2.00';
+    CopyrightStr    := 'Copyright (C) DEKO 2026';
+    DefaultExt      := '.PAS';
+    CompilerName    := 'TPC';
+    HasTargetSwitch := False;
+    UseExEditor     := False; (* External Editor *)
+    ExEditorName    := 'RED.EXE';
+    ExEditorParam   := '-$(LINE) $(FILE)';
+    UseDebugger     := False; (* Default Value *)
+    HideMenu        := False; (* Default Value *)
+  end;
   RunIDE;
 end.

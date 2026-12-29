@@ -1,5 +1,5 @@
 (****************************************************************************)
-(* Mini Full-Screen Editor (for Turbo Pascal 5.5)                           *)
+(* Mini Full-Screen Editor (Mini IDE for Turbo Pascal Command-line compiler)*)
 (****************************************************************************)
 unit MiniEdit;
 {$I MACHINE.INC}

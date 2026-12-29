@@ -1,4 +1,4 @@
 (****************************************************************************)
-(* Machine definition                                                       *)
+(* Machine definition (Mini IDE for Turbo Pascal Command-line compiler)     *)
 (****************************************************************************)
 {$DEFINE PC98}

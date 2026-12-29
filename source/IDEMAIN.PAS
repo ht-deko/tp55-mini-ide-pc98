@@ -1,5 +1,5 @@
 (****************************************************************************)
-(* IDE Main Unit (for Turbo Pascal 5.5 / PC-98)                             *)
+(* IDE Main Unit (Mini IDE for Turbo Pascal Command-line compiler)          *)
 (****************************************************************************)
 unit IDEMain;
 {$I MACHINE.INC}
@@ -8,6 +8,8 @@ unit IDEMain;
 interface
 
 const
+  TARGET_STR: array[0..2] of string[12] = ('DOS Real', 'DPMI16', 'Win16');
+  
   Black   = 0;
   Red     = 1;
   Green   = 2;
@@ -19,24 +21,30 @@ const
 
 type
   TIdeRec = record
+    (* --- Constants --- *)
     TitleStr: string[40];
     VersionStr: string[40];
     CopyrightStr: string[40];
     DefaultExt: string[4];
+    UseExEditor: Boolean;
+    ExEditorName: string[13];
+    ExEditorParam: string[32];
+    CompilerName: string[13];
+    HasTargetSwitch: Boolean;
+    TargetMode: Byte; (* 0: DOS Real (-CD), 1: DPMI16 (-CP), 2: Win16 (-CW) *)  
+    (* --- Variables --- *)
     LoggedDrive: Char;
     ActiveDirectory: string[79];
     FullPath: string[79];
     WorkFile: string[79];
     MainFile: string[79];
     HasEditor: Boolean;
+    UseDebugger: Boolean;
+    HideMenu: Boolean;
+    RunParams: string[79];
   end;
 
 const
-  EDITOR_NAME = 'RED.EXE';              (* お使いのエディタに合わせて変更 *)
-  EDITOR_ERRPARAM = '-$(LINE) $(FILE)'; (* エラー発生時のパラメータ       *)
-                                        (* $(FILE)  : 編集ファイル        *)
-                                        (* $(LINE)  : エラー行            *)
-                                        (* $(COLUMN): エラー桁            *)
   DEFAULT_FORE = White;
   DEFAULT_BACK = Black;
   SCREEN_WIDTH = 80;
@@ -44,9 +52,6 @@ const
 
 var
   IdeRec: TIdeRec;
-  UseDebugger: Boolean;
-  HideMenu: Boolean;
-  RunParams: string[79];
 
 (*--- IDE 本体 ---*)
 procedure RunIDE;
@@ -308,8 +313,10 @@ begin
   SetPath(CurDir);
   IdeRec.WorkFile := '';
   IdeRec.MainFile := '';
-  RunParams := '';
-  IdeRec.HasEditor := (FSearch(EDITOR_NAME, GetEnv('PATH')) <> '');
+  IdeRec.RunParams := '';
+  IdeRec.HasEditor := IdeRec.UseExEditor;
+  if IdeRec.HasEditor then
+    IdeRec.HasEditor := (FSearch(IdeRec.ExEditorName, GetEnv('PATH')) <> '');
   ParseCmdLine;
 end;
 
@@ -360,7 +367,7 @@ begin
 
   LinePos := 4;
   if IdeRec.HasEditor then
-    S := EDITOR_NAME
+    S := IdeRec.ExEditorName
   else
     S := 'Built-in editor';
   WriteTextXY(1, LinePos, ' - ' + S + ' will be used as editor.', True);
@@ -379,7 +386,7 @@ begin
   TextBackground(DEFAULT_BACK);
   TextColor(DEFAULT_FORE);
   ClrScr;
-  if HideMenu then
+  if IdeRec.HideMenu then
     GotoXY(1, 1)
   else
   begin
@@ -392,7 +399,7 @@ begin
     LabeledTextXY(10, 7, 'Compile', '');
     LabeledTextXY(19, 7, 'Run', '');
     WriteTextXY  (25, 7, 'De', False);
-    LabeledTextXY(27, 7, 'bug: ', DEBUG_STR[UseDebugger]);
+    LabeledTextXY(27, 7, 'bug: ', DEBUG_STR[IdeRec.UseDebugger]);
     LabeledTextXY( 1, 9, 'Dos', '');
     LabeledTextXY(10, 9, 'Quit', '');
     WriteTextXY  (16, 9, 'compiler', False);
@@ -508,18 +515,39 @@ function BuildEditorErrParam(ErrFile: string; ErrLine, ErrCol: Integer): string;
 var
   S, RepStr: string;
 begin
-  if EDITOR_ERRPARAM = '' then
+  if IdeRec.ExEditorParam = '' then
   begin
     BuildEditorErrParam := ErrFile;
     Exit;
   end;
   Str(ErrLine, RepStr);
-  S := ReplaceStr(EDITOR_ERRPARAM, '$(LINE)', RepStr);
+  S := ReplaceStr(IdeRec.ExEditorParam, '$(LINE)', RepStr);
   Str(ErrCol, RepStr);
   S := ReplaceStr(S, '$(COLUMN)', RepStr);
   S := ReplaceStr(S, '$(FILE)', ErrFile);
   BuildEditorErrParam := S;
 end;
+
+function BuildCompilerSwitch(ErrAddr: string): string;
+var 
+  s: string;
+begin
+  s := '/M /L ';
+  if IdeRec.UseDebugger then
+    s := s + '/V ';
+  if IdeRec.HasTargetSwitch then
+    case IdeRec.TargetMode of
+      1: (* Protect Mode *)
+        s := s + '/CP ';
+      2: (* Win16 *)
+        s := s + '/CW ';
+    else (* RealMode *)
+      s := s + '/CD ';
+    end;  
+  if ErrAddr <> '' then
+    s := s + '/F' + ErrAddr + ' ';
+  BuildCompilerSwitch := s;  
+end;  
 
 procedure Command_L;
 var
@@ -648,7 +676,7 @@ begin
     PasFile := IdeRec.WorkFile;
 
   if IdeRec.HasEditor then
-    ExecCmd(EDITOR_NAME + ' ' + PasFile, False)
+    ExecCmd(IdeRec.ExEditorName + ' ' + PasFile, False)
   else
     if RunMiniEdit(PasFile, 1, 1) then ;
 end;
@@ -667,14 +695,11 @@ begin
     Exit;
   end;
 
-  Opts := '/M /L ';
-  if UseDebugger then
-    Opts := Opts + '/V ';
-
-  TmpFile := CombinedPath(IdeRec.FullPath, 'TPCERR.$$$');
+  Opts := BuildCompilerSwitch('');
+  TmpFile := CombinedPath(IdeRec.FullPath, IdeRec.CompilerName + 'ERR.$$$');
   DeleteTempFile(TmpFile);
 
-  ExecCmd('TPC ' + Opts + Target + ' > ' + TmpFile, False);
+  ExecCmd(IdeRec.CompilerName + ' ' + Opts + Target + ' > ' + TmpFile, False);
   ShowFile(TmpFile);
 
   if ParseTpcError(TmpFile, ErrFile, ErrLine, ErrCol) then
@@ -700,7 +725,7 @@ begin
     if Ch = #$0D then
     begin
       if IdeRec.HasEditor then
-        ExecCmd(EDITOR_NAME + ' ' + BuildEditorErrParam(ErrFile, ErrLine, ErrCol), False)
+        ExecCmd(IdeRec.ExEditorName + ' ' + BuildEditorErrParam(ErrFile, ErrLine, ErrCol), False)
       else
         if RunMiniEdit(ErrFile, ErrLine, ErrCol) then ;
     end;
@@ -736,15 +761,15 @@ begin
   FSplit(Target, D, N, E);
   ExeFile := D + N + '.EXE';
 
-  if UseDebugger then
-    ExecCmd('TD /P ' + ExeFile + ' ' + RunParams, False)
+  if IdeRec.UseDebugger then
+    ExecCmd('TD /P ' + ExeFile + ' ' + IdeRec.RunParams, False)
   else
-    ExecCmd(ExeFile + ' ' + RunParams, True);
+    ExecCmd(ExeFile + ' ' + IdeRec.RunParams, True);
 end;
 
 procedure Command_FindRuntimeErr;
 var
-  Target, AddrStr, TmpFile, ErrFile: string;
+  Target, Opts, AddrStr, TmpFile, ErrFile: string;
   ErrLine, ErrCol: Integer;
   Ch: Char;
 begin
@@ -762,11 +787,12 @@ begin
   AddrStr := Trim(AddrStr);
   if AddrStr = '' then
     Exit;
-
-  TmpFile := CombinedPath(IdeRec.FullPath, 'TPCERR.$$$');
+    
+  Opts := BuildCompilerSwitch(AddrStr);
+  TmpFile := CombinedPath(IdeRec.FullPath, IdeRec.CompilerName + 'ERR.$$$');
   DeleteTempFile(TmpFile);
 
-  ExecCmd('TPC /M /L /F' + AddrStr + ' ' + Target + ' > ' + TmpFile, False);
+  ExecCmd(IdeRec.CompilerName + ' ' + Opts + Target + ' > ' + TmpFile, False);
   ShowFile(TmpFile);
 
   if ParseTpcError(TmpFile, ErrFile, ErrLine, ErrCol) then
@@ -792,7 +818,7 @@ begin
     if Ch = #$0D then
     begin
       if IdeRec.HasEditor then
-        ExecCmd(EDITOR_NAME + ' ' + BuildEditorErrParam(ErrFile, ErrLine, ErrCol), False)
+        ExecCmd(IdeRec.ExEditorName + ' ' + BuildEditorErrParam(ErrFile, ErrLine, ErrCol), False)
       else
         if RunMiniEdit(ErrFile, ErrLine, ErrCol) then ;
     end;
@@ -818,7 +844,9 @@ begin
   begin
     ClrScr;
     WriteTextXY  ( 1, 1, 'command line', False);
-    LabeledTextXY(14, 1, 'Parameters: ', RunParams);
+    LabeledTextXY(14, 1, 'Parameters: ', IdeRec.RunParams);
+    if IdeRec.HasTargetSwitch then
+      LabeledTextXY(1, 3, 'Target: ', TARGET_STR[IdeRec.TargetMode]);
     LabeledTextXY( 1, 4, 'Find run-time error', '');
     LabeledTextXY(22, 4, 'Quit', '');
     GotoXY(1, 6);
@@ -828,9 +856,12 @@ begin
         begin
           LineBreak;
           PromptText('Parameters: ', False);
-          ReadLn(RunParams);
-          RunParams := Trim(RunParams);
+          ReadLn(IdeRec.RunParams);
+          IdeRec.RunParams := Trim(IdeRec.RunParams);
         end;
+      'T':
+        if IdeRec.HasTargetSwitch then
+          IdeRec.TargetMode := (IdeRec.TargetMode + 1) mod 3;      
       'F':
         Command_FindRuntimeErr;
       'Q', #$1B:
@@ -841,7 +872,7 @@ end;
 
 procedure Command_B;
 begin
-  UseDebugger := not UseDebugger;
+  IdeRec.UseDebugger := not IdeRec.UseDebugger;
 end;
 
 procedure Command_D;
@@ -872,7 +903,7 @@ end;
 
 procedure Command_H;
 begin
-  HideMenu := not HideMenu;
+  IdeRec.HideMenu := not IdeRec.HideMenu;
 end;
 
 (*--- メインループ ---*)
