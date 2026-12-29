@@ -274,6 +274,7 @@ IDE の設定はプログラムファイル `TPI.PAS` で設定します (Delphi
 **See also:**
 
  - [アンティークソフトウェアとして無償公開されている Turbo Pascal 5.5 を PC-98 で使う (Qiita)](https://qiita.com/ht_deko/items/0bcbf558d5665c340598)
+ - [Delphi (1) を Borland Pascal 8.0 for DOS として使う (Qiita)](https://qiita.com/ht_deko/items/0129a322cba35e7ecb29)
 
 [^1]: Turbo Debugger はアンティークソフトウエアとして公開されていません。Turbo Debugger は機種依存するため、PC-98 用が必要です。
 [^2]: RED / RED2 はライフボート社の製品です。NEC 版 MS-DOS にはテキストエディタ **SEDIT** が最初から付属していますが、行/桁ジャンプの機能がありません。
