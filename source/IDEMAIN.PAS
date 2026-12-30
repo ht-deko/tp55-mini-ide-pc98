@@ -7,17 +7,15 @@ unit IDEMain;
 
 interface
 
+uses
+  Dos, ConCtrl;
+
 const
   TARGET_STR: array[0..2] of string[12] = ('DOS Real', 'DPMI16', 'Win16');
-  
-  Black   = 0;
-  Red     = 1;
-  Green   = 2;
-  Yellow  = 3;
-  Blue    = 4;
-  Magenta = 5;
-  Cyan    = 6;
-  White   = 7;
+  DEFAULT_FORE = White;
+  DEFAULT_BACK = Black;
+  SCREEN_WIDTH = 80;
+  SCREEN_HEIGHT = 25;
 
 type
   TIdeRec = record
@@ -44,12 +42,6 @@ type
     RunParams: string[79];
   end;
 
-const
-  DEFAULT_FORE = White;
-  DEFAULT_BACK = Black;
-  SCREEN_WIDTH = 80;
-  SCREEN_HEIGHT = 25;
-
 var
   IdeRec: TIdeRec;
 
@@ -59,7 +51,7 @@ procedure RunIDE;
 implementation
 
 uses
-  Dos, ConCtrl, MiniEdit;
+  MiniEdit;
 
 (*--- 文字列・パス ヘルパー ---*)
 
@@ -70,15 +62,6 @@ begin
   while (Length(S) > 0) and (S[Length(S)] <= ' ') do
     Delete(S, Length(S), 1);
   Trim := S;
-end;
-
-function UpperStr(S: string): string;
-var
-  I: Byte;
-begin
-  for I := 1 to Length(S) do
-    S[I] := UpCase(S[I]);
-  UpperStr := S;
 end;
 
 function ExcludeTrailingBS(S: string): string;
@@ -322,9 +305,9 @@ end;
 
 procedure InvalidPath;
 begin
-  TextBackground(Red);
+TextAttrEx(Black, Red);
   WriteAndErase('Invalid directory', True);
-  TextBackground(DEFAULT_BACK);
+  ResetAttr;
 end;
 
 function Prompt: Char;
@@ -383,12 +366,11 @@ procedure Menu;
 const
   DEBUG_STR: array[Boolean] of string[3] = ('Off', 'On');
 begin
-  TextBackground(DEFAULT_BACK);
-  TextColor(DEFAULT_FORE);
+  ResetAttr;
   ClrScr;
   if IdeRec.HideMenu then
     GotoXY(1, 1)
-  else
+  else  
   begin
     LabeledTextXY(1, 1, 'Logged drive: ', IdeRec.LoggedDrive);
     LabeledTextXY(1, 2, 'Active directory: ', IdeRec.ActiveDirectory);
@@ -593,15 +575,16 @@ begin
     InvalidPath;
 end;
 
-procedure Command_W;
+function SelectSourceFile(PromptMsg: string): string;
 var
   S: string;
   D: DirStr;
   N: NameStr;
   E: ExtStr;
 begin
+  SelectSourceFile := '';
   LineBreak;
-  PromptText('Work file name: ', False);
+  PromptText(PromptMsg, False);
   ReadLn(S);
   S := Trim(S);
   if S = '' then
@@ -611,54 +594,38 @@ begin
   if not HasDirectory(S) then
     S := CombinedPath(IdeRec.FullPath, S);
   S := UpperStr(S);
-  IdeRec.WorkFile := S;
+  SelectSourceFile := S;
   LineBreak;
-  WriteAndErase('Loading ' + IdeRec.WorkFile, True);
-  FSplit(IdeRec.WorkFile, D, N, E);
+  WriteAndErase('Loading ' + S, True);
+  FSplit(S, D, N, E);
   if DirExists(ExcludeTrailingBS(D)) then
   begin
-    if not FileExists(IdeRec.WorkFile) then
+    if not FileExists(S) then
       WriteAndErase('New File', True);
   end
   else
   begin
     InvalidPath;
-    IdeRec.WorkFile := '';
+    SelectSourceFile := '';
   end;
+end;
+
+procedure Command_W;
+var
+  S: string[79];
+begin
+  S := SelectSourceFile('Work file name: ');
+  if S <> '' then
+    IdeRec.WorkFile := S;
 end;
 
 procedure Command_M;
 var
-  S: string;
-  D: DirStr;
-  N: NameStr;
-  E: ExtStr;
+  S: string[79];
 begin
-  LineBreak;
-  PromptText('Main file name: ', False);
-  ReadLn(S);
-  S := Trim(S);
-  if S = '' then
-    Exit;
-  if not HasExtension(S) then
-    S := S + IdeRec.DefaultExt;
-  if not HasDirectory(S) then
-    S := CombinedPath(IdeRec.FullPath, S);
-  S := UpperStr(S);
-  IdeRec.MainFile := S;
-  LineBreak;
-  WriteAndErase('Loading ' + IdeRec.MainFile, True);
-  FSplit(IdeRec.MainFile, D, N, E);
-  if DirExists(ExcludeTrailingBS(D)) then
-  begin
-    if not FileExists(IdeRec.MainFile) then
-      WriteAndErase('New File', True);
-  end
-  else
-  begin
-    InvalidPath;
-    IdeRec.MainFile := '';
-  end;
+  S := SelectSourceFile('Main file name: ');
+  if S <> '' then
+    IdeRec.MainFile := S;
 end;
 
 procedure Command_E;
@@ -681,7 +648,7 @@ begin
     if RunMiniEdit(PasFile, 1, 1) then ;
 end;
 
-procedure Command_C;
+procedure CompileAndShow(AddrStr: string; BackColor: Byte; ErrMsg: string);
 var
   Target, Opts, TmpFile, ErrFile: string;
   ErrLine, ErrCol: Integer;
@@ -694,34 +661,26 @@ begin
     WriteLn('No work/main file.');
     Exit;
   end;
-
-  Opts := BuildCompilerSwitch('');
+  Opts := BuildCompilerSwitch(AddrStr);
   TmpFile := CombinedPath(IdeRec.FullPath, IdeRec.CompilerName + 'ERR.$$$');
   DeleteTempFile(TmpFile);
-
   ExecCmd(IdeRec.CompilerName + ' ' + Opts + Target + ' > ' + TmpFile, False);
   ShowFile(TmpFile);
-
   if ParseTpcError(TmpFile, ErrFile, ErrLine, ErrCol) then
   begin
     if not HasDirectory(ErrFile) then
       ErrFile := CombinedPath(IdeRec.FullPath, ErrFile);
     ErrFile := UpperStr(ErrFile);
     DeleteTempFile(TmpFile);
-
     WriteLn;
-    {$IFDEF PC98}
-    Write(#27'[7;31m');
-    {$ELSE}
-    Write(#27'[0;30;41m');
-    {$ENDIF}    
-    Write(' Press <Enter> to Edit, <ESC> to Menu ', #27'[0m');
+    TextAttrEx(Black, BackColor);
+    Write(ErrMsg);
+    ResetAttr;
     FlushKeyBuf;
     repeat
       Ch := ReadKey;
     until Ch in [#$0D, #$1B];
     FlushKeyBuf;
-
     if Ch = #$0D then
     begin
       if IdeRec.HasEditor then
@@ -739,8 +698,31 @@ begin
     if ReadKey = #$00 then ;
     FlushKeyBuf;
   end;
-
   TextCursor(True);
+end;
+
+procedure Command_C;
+begin
+  CompileAndShow('', Red, ' Press <Enter> to Edit, <ESC> to Menu ');
+end;
+
+procedure Command_FindRuntimeErr;
+var
+  AddrStr: string;
+begin
+  if GetTargetFile = '' then
+  begin
+    WriteLn;
+    WriteLn('No work/main file.');
+    Exit;
+  end;
+  LineBreak;
+  PromptText('Error address (SEG:OFS): ', False);
+  ReadLn(AddrStr);
+  AddrStr := Trim(AddrStr);
+  if AddrStr = '' then
+    Exit;
+  CompileAndShow(AddrStr, White, ' Press <Enter> to Edit, <ESC> to Sub menu ');
 end;
 
 procedure Command_R;
@@ -757,83 +739,12 @@ begin
     WriteLn('No work/main file.');
     Exit;
   end;
-
   FSplit(Target, D, N, E);
   ExeFile := D + N + '.EXE';
-
   if IdeRec.UseDebugger then
     ExecCmd('TD /P ' + ExeFile + ' ' + IdeRec.RunParams, False)
   else
     ExecCmd(ExeFile + ' ' + IdeRec.RunParams, True);
-end;
-
-procedure Command_FindRuntimeErr;
-var
-  Target, Opts, AddrStr, TmpFile, ErrFile: string;
-  ErrLine, ErrCol: Integer;
-  Ch: Char;
-begin
-  Target := GetTargetFile;
-  if Target = '' then
-  begin
-    WriteLn;
-    WriteLn('No work/main file.');
-    Exit;
-  end;
-
-  LineBreak;
-  PromptText('Error address (SEG:OFS): ', False);
-  ReadLn(AddrStr);
-  AddrStr := Trim(AddrStr);
-  if AddrStr = '' then
-    Exit;
-    
-  Opts := BuildCompilerSwitch(AddrStr);
-  TmpFile := CombinedPath(IdeRec.FullPath, IdeRec.CompilerName + 'ERR.$$$');
-  DeleteTempFile(TmpFile);
-
-  ExecCmd(IdeRec.CompilerName + ' ' + Opts + Target + ' > ' + TmpFile, False);
-  ShowFile(TmpFile);
-
-  if ParseTpcError(TmpFile, ErrFile, ErrLine, ErrCol) then
-  begin
-    if not HasDirectory(ErrFile) then
-      ErrFile := CombinedPath(IdeRec.FullPath, ErrFile);
-    ErrFile := UpperStr(ErrFile);
-    DeleteTempFile(TmpFile);
-
-    WriteLn;
-    {$IFDEF PC98}
-    Write(#27'[7;37m');
-    {$ELSE}
-    Write(#27'[0;30;47m');
-    {$ENDIF}
-    Write(' Press <Enter> to Edit, <ESC> to Sub menu ', #27'[0m');
-    FlushKeyBuf;
-    repeat
-      Ch := ReadKey;
-    until Ch in [#$0D, #$1B];
-    FlushKeyBuf;
-
-    if Ch = #$0D then
-    begin
-      if IdeRec.HasEditor then
-        ExecCmd(IdeRec.ExEditorName + ' ' + BuildEditorErrParam(ErrFile, ErrLine, ErrCol), False)
-      else
-        if RunMiniEdit(ErrFile, ErrLine, ErrCol) then ;
-    end;
-  end
-  else
-  begin
-    DeleteTempFile(TmpFile);
-    WriteLn;
-    Write('Press any key...');
-    FlushKeyBuf;
-    if ReadKey = #$00 then ;
-    FlushKeyBuf;
-  end;
-
-  TextCursor(True);
 end;
 
 procedure Command_O;

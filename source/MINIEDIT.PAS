@@ -55,6 +55,7 @@ var
 
 (*--- ファンクションキーヘルパー ---*)
 
+{$IFDEF PC98}
 procedure GetFnKey(KeyNo: Byte; var Buf: TFnKeyBuf);
 var
   Regs: Registers;
@@ -91,6 +92,7 @@ begin
     Move(S[1], Buf[0], Len);
   SetFnKeyBuf(KeyNo, Buf);
 end;
+{$ENDIF}
 
 procedure SetupEditorFnKeys;
 {$IFDEF PC98}
@@ -99,7 +101,6 @@ var
 begin
   for I := 1 to 10 do
     GetFnKey(I, SavedFnKeys[I]);
-
   SetFnKey(1, 'begin'#$0D'end;');
   SetFnKey(2, 'if  then');
   SetFnKey(3, 'for  to  do');
@@ -128,11 +129,6 @@ begin
 end;
 
 (*--- Shift-JIS 判定ヘルパー ---*)
-
-function IsSJISLead(C: Char): Boolean;
-begin
-  IsSJISLead := (Ord(C) in [$81..$9F, $E0..$FC]);
-end;
 
 (* Pos が全角の 1 バイト目なら 2、2 バイト目なら -1、半角なら 1 を返す *)
 
@@ -168,24 +164,6 @@ begin
       Inc(I);
     end;
   end;
-end;
-
-function UpperStr(S: string): string;
-var
-  I: Integer;
-begin
-  I := 1;
-  while I <= Length(S) do
-  begin
-    if IsSJISLead(S[I]) and (I < Length(S)) then
-      Inc(I, 2)
-    else
-    begin
-      S[I] := UpCase(S[I]);
-      Inc(I);
-    end;
-  end;
-  UpperStr := S;
 end;
 
 (*--- ヒープ上の行管理 ---*)
@@ -356,12 +334,7 @@ procedure DrawStatus;
 begin
   TextCursor(False);
   GotoXY(1, 1);
-  {$IFDEF PC98}
-  TextRev(True);
-  Write(#27'[7;36m');
-  {$ELSE}
-  Write(#27'[0;30;46m');
-  {$ENDIF}
+  TextAttrEx(Black, Cyan);
   Write(' Line ', CurLine: 4, ' Col ', CurCol: 3, ' ');
   if InsertMode then
     Write('Insert ')
@@ -371,32 +344,29 @@ begin
     Write('Indent ')
   else
     Write('       ');
-  {$IFDEF PC98}
-  Write(#27'[7;37m');
-  {$ELSE}
-  Write(#27'[0;30;47m');
-  {$ENDIF}
+  TextAttrEx(Black, White);
   if Modified then
     Write('* ')
   else
     Write('  ');
   Write(EditFile);
   ClrEol;
-  {$IFDEF PC98}
-  TextRev(False);
-  {$ELSE}
-  Write(#27'[0m');
-  {$ENDIF}
+  ResetAttr;
   TextCursor(True);
+end;
+
+procedure DrawHelpBar(Msg: string);
+begin
+  GotoXY(1, EDIT_ROWS + 2);
+  TextRev(True);
+  Write(Msg);
+  ClrEol;
+  TextRev(False);
 end;
 
 procedure DrawHelp;
 begin
-  GotoXY(1, EDIT_ROWS + 2);
-  TextRev(True);
-  Write(' ^E/^X/^S/^D:Move ^A/^F:Word ^R/^C:Pg ^Q:Ext ^L:Next ^Y:DelLn ^K^D:End ^K^S:Sv');
-  ClrEol;
-  TextRev(False);
+  DrawHelpBar(' ^E/^X/^S/^D:Move ^A/^F:Word ^R/^C:Pg ^Q:Ext ^L:Next ^Y:DelLn ^K^D:End ^K^S:Sv');
 end;
 
 function HasBlock: Boolean;
@@ -525,11 +495,7 @@ end;
 
 procedure ShowMsg(Msg: string);
 begin
-  GotoXY(1, EDIT_ROWS + 2);
-  TextRev(True);
-  Write(' ', Msg, ' (Press any key)');
-  ClrEol;
-  TextRev(False);
+  DrawHelpBar(' ' + Msg + ' (Press any key)');
   if ReadKey = #$00 then ;
   DrawHelp;
 end;
@@ -542,12 +508,8 @@ begin
   S := Value;
   while True do
   begin
-    GotoXY(1, EDIT_ROWS + 2);
-    TextRev(True);
-    Write(' ', Prompt, S);
-    ClrEol;
-    TextRev(False);
-    GotoXY(Length(Prompt) + Length(S) + 2, EDIT_ROWS + 2);
+    DrawHelpBar(' ' + Prompt + S);
+    GotoXY(Length(Prompt) + Length(S) + 2, EDIT_ROWS + 2);    
     Ch := ReadKey;
     case Ch of
       #$0D: (* Enter: 確定 *)
@@ -711,11 +673,7 @@ begin
         else
         begin
           DrawScreen;
-          GotoXY(1, EDIT_ROWS + 2);
-          TextRev(True);
-          Write(' Replace (Y/N/A/ESC)? ');
-          ClrEol;
-          TextRev(False);
+          DrawHelpBar(' Replace (Y/N/A/ESC)? ');
           PlaceCursor;
           Ch := UpCase(ReadKey);
           case Ch of
@@ -730,7 +688,7 @@ begin
             DoIt := False;
           end;
         end;
-
+        
         if DoIt then
         begin
           if Length(S) - Length(FindStr) + Length(ReplStr) > 255 then
