@@ -24,7 +24,7 @@ DCC /CD /M /L DCI.DPR
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/0d21d428-6b76-44b6-8606-b4fa15243e8f" />
 <p></p>
-<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/d367f604-676e-4dea-826f-f47e581a51ab" />
+<img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/45503b87-0869-42f0-b2a7-93d96de56a5b" />
 
 ### ・Logged drive: (L)
 カレントドライブ。  
@@ -164,7 +164,7 @@ RED.EXE がインストールされていないか、パスに含まれていな
 
 ※ デバッグ機能を使うにはスタンドアロンデバッガとして Turbo Debugger PC-98 版 (`TD.EXE`) が必要です [^1]。
 
-### ・Dos (D)
+### ・Shell (S)
 一時的に MS-DOS シェル（コマンドプロンプト）を起動します。
 
 <img width="640" height="400" alt="image" src="https://github.com/user-attachments/assets/05cc0c21-1bc1-49f7-a5e0-cc69378289dc" />
