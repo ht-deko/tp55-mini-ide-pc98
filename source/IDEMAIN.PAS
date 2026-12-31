@@ -382,7 +382,7 @@ begin
     LabeledTextXY(19, 7, 'Run', '');
     WriteTextXY  (25, 7, 'De', False);
     LabeledTextXY(27, 7, 'bug: ', DEBUG_STR[IdeRec.UseDebugger]);
-    LabeledTextXY( 1, 9, 'Dos', '');
+    LabeledTextXY( 1, 9, 'Shell', '');
     LabeledTextXY(10, 9, 'Quit', '');
     WriteTextXY  (16, 9, 'compiler', False);
     LabeledTextXY(25, 9, 'Options', '');
@@ -786,7 +786,7 @@ begin
   IdeRec.UseDebugger := not IdeRec.UseDebugger;
 end;
 
-procedure Command_D;
+procedure Command_S;
 var
   OldDir: string;
 begin
@@ -854,8 +854,8 @@ begin
                Command_B;
                goto JP;
              end;
-        'D': begin
-               Command_D;
+        'S': begin
+               Command_S;
                goto JP;
              end;
         'Q': if Command_Q then
